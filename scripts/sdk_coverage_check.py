@@ -30,6 +30,44 @@ def read(paths, **kw):
         except OSError: pass
     return out
 def norm(s): return re.sub(r'[^a-z0-9]','',s.lower())
+PATH_LIT=re.compile(r'/(?:data|graphql)/([A-Za-z0-9][A-Za-z0-9._-]*)')
+def allowed_slugs(M):
+    """Public path slugs come only from the manifest. Nothing non-public is hard-coded."""
+    slugs=set()
+    for e in M.get('restEndpoints') or []:
+        if e.get('id'): slugs.add(e['id'])
+        path=(e.get('path') or '').rstrip('/')
+        if path: slugs.add(path.split('/')[-1])
+    schemas=(M.get('graphql') or {}).get('schemas') or {}
+    if isinstance(schemas, dict):
+        for name, schema in schemas.items():
+            slugs.add(name)
+            if isinstance(schema, dict):
+                path=(schema.get('path') or '').rstrip('/')
+                if path: slugs.add(path.split('/')[-1])
+    return slugs
+def unknown_paths(text, slugs):
+    found=[]
+    for m in PATH_LIT.finditer(text):
+        if m.group(1) not in slugs:
+            found.append(m.group(0))
+    return list(dict.fromkeys(found))
+def self_test(slugs):
+    """A temporary file that names a path outside the manifest must be rejected."""
+    import tempfile
+    d=tempfile.mkdtemp(prefix='bdc-coverage-')
+    try:
+        fp=os.path.join(d,'probe.cs')
+        with open(fp,'w',encoding='utf-8') as f:
+            f.write('const string path = "/data/not-a-public-endpoint";\n')
+        with open(fp,encoding='utf-8') as f:
+            hits=unknown_paths(f.read(), slugs)
+        return '/data/not-a-public-endpoint' in hits
+    finally:
+        try: os.remove(os.path.join(d,'probe.cs'))
+        except OSError: pass
+        try: os.rmdir(d)
+        except OSError: pass
 def flat(fields,prefix=''):
     for f in fields:
         yield f['name']
@@ -37,7 +75,9 @@ def flat(fields,prefix=''):
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('--manifest',required=True); ap.add_argument('--src',action='append',required=True)
     ap.add_argument('--docs',action='append',default=[]); ap.add_argument('--passthrough',action='store_true')
-    a=ap.parse_args(); M=json.load(open(a.manifest)); fails=[]; warns=[]
+    a=ap.parse_args(); M=json.load(open(a.manifest)); fails=[]; warns=[]; slugs=allowed_slugs(M)
+    if not self_test(slugs):
+        fails.append('self-test did not reject /data/not-a-public-endpoint')
     src=read(a.src,exts=EXT); blob='\n'.join(t for _,t in src); nblob=norm(blob)
     if not src: print('No source files found under',a.src); return 1
     for e in M['restEndpoints']:
@@ -69,6 +109,8 @@ def main():
                 if re.search(r'(?<![\d.])'+re.escape(ip)+r'(?![\d])',t): fails.append(f"banned example IP {ip} in {fp}")
             if re.search(r'[?&]key=',t) and fp.lower().endswith(('.md','.txt')): fails.append(f"query-string key shown in docs: {fp}")
             if '/data/countries' in t: fails.append(f"/data/countries referenced in {fp}")
+            for hit in unknown_paths(t, slugs):
+                fails.append(f"non-public path {hit} in {fp}")
     fails=list(dict.fromkeys(fails))
     for w in warns: print('WARN:',w)
     for f in fails: print('FAIL:',f)

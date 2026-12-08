@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -463,9 +464,10 @@ public class IpNetwork : ApiModel
     [JsonPropertyName("bgpPrefixLastAddress")]
     public string? BgpPrefixLastAddress { get; set; }
 
-    /// <summary>Number of addresses in the prefix.</summary>
+    /// <summary>Number of addresses in the prefix. IPv6 values can exceed 64 bits.</summary>
     [JsonPropertyName("totalAddresses")]
-    public long? TotalAddresses { get; set; }
+    [JsonConverter(typeof(BigIntegerJsonConverter))]
+    public BigInteger? TotalAddresses { get; set; }
 
     /// <summary>Autonomous systems announcing this network.</summary>
     [JsonPropertyName("carriers")]
@@ -694,9 +696,10 @@ public class NetworkByIpResponse : ApiModel
     [JsonPropertyName("bgpPrefixLastAddress")]
     public string? BgpPrefixLastAddress { get; set; }
 
-    /// <summary>Number of addresses in the prefix.</summary>
+    /// <summary>Number of addresses in the prefix. IPv6 values can exceed 64 bits.</summary>
     [JsonPropertyName("totalAddresses")]
-    public long? TotalAddresses { get; set; }
+    [JsonConverter(typeof(BigIntegerJsonConverter))]
+    public BigInteger? TotalAddresses { get; set; }
 
     /// <summary>Autonomous systems announcing this network.</summary>
     [JsonPropertyName("carriers")]
@@ -899,13 +902,15 @@ public class AddressSpaceDistribution : ApiModel
     [JsonPropertyName("name")]
     public string? Name { get; set; }
 
-    /// <summary>IPv4 addresses in this slice.</summary>
+    /// <summary>IPv4 addresses in this slice. Kept as an arbitrary-precision integer so a large count is never truncated.</summary>
     [JsonPropertyName("totalAddresses")]
-    public long? TotalAddresses { get; set; }
+    [JsonConverter(typeof(BigIntegerJsonConverter))]
+    public BigInteger? TotalAddresses { get; set; }
 
-    /// <summary>Announced IPv4 addresses in this slice.</summary>
+    /// <summary>Announced IPv4 addresses in this slice. Kept as an arbitrary-precision integer so a large count is never truncated.</summary>
     [JsonPropertyName("totalAnnounced")]
-    public long? TotalAnnounced { get; set; }
+    [JsonConverter(typeof(BigIntegerJsonConverter))]
+    public BigInteger? TotalAnnounced { get; set; }
 
     /// <summary>Bogon IPv4 addresses announced in this slice.</summary>
     [JsonPropertyName("totalBogon")]
@@ -920,13 +925,15 @@ public class AddressSpaceDistribution : ApiModel
 /// <summary>Response from address-space-stats-ipv4.</summary>
 public class AddressSpaceStatsIpv4Response : ApiModel
 {
-    /// <summary>IPv4 addresses included in the distribution.</summary>
+    /// <summary>IPv4 addresses included in the distribution. Kept as an arbitrary-precision integer so a large count is never truncated.</summary>
     [JsonPropertyName("totalAddresses")]
-    public long? TotalAddresses { get; set; }
+    [JsonConverter(typeof(BigIntegerJsonConverter))]
+    public BigInteger? TotalAddresses { get; set; }
 
-    /// <summary>Announced IPv4 addresses included in the distribution.</summary>
+    /// <summary>Announced IPv4 addresses included in the distribution. Kept as an arbitrary-precision integer so a large count is never truncated.</summary>
     [JsonPropertyName("totalAnnounced")]
-    public long? TotalAnnounced { get; set; }
+    [JsonConverter(typeof(BigIntegerJsonConverter))]
+    public BigInteger? TotalAnnounced { get; set; }
 
     /// <summary>Bogon IPv4 addresses announced.</summary>
     [JsonPropertyName("totalBogon")]
@@ -965,13 +972,15 @@ public class CidrNetwork : ApiModel
     [JsonPropertyName("deepCount")]
     public long? DeepCount { get; set; }
 
-    /// <summary>Addresses in this range covered by a BGP announcement.</summary>
+    /// <summary>Addresses in this range covered by a BGP announcement. IPv6 values can exceed 64 bits.</summary>
     [JsonPropertyName("totalAnnounced")]
-    public long? TotalAnnounced { get; set; }
+    [JsonConverter(typeof(BigIntegerJsonConverter))]
+    public BigInteger? TotalAnnounced { get; set; }
 
-    /// <summary>Total addresses in this range.</summary>
+    /// <summary>Total addresses in this range. IPv6 values can exceed 64 bits.</summary>
     [JsonPropertyName("size")]
-    public long? Size { get; set; }
+    [JsonConverter(typeof(BigIntegerJsonConverter))]
+    public BigInteger? Size { get; set; }
 
     /// <summary>Announced bogon blocks inside this range.</summary>
     [JsonPropertyName("bogonsCount")]
@@ -1022,9 +1031,10 @@ public class CidrNetwork : ApiModel
     [JsonPropertyName("bgpPrefixLastAddress")]
     public string? BgpPrefixLastAddress { get; set; }
 
-    /// <summary>Addresses in the prefix.</summary>
+    /// <summary>Addresses in the prefix. IPv6 values can exceed 64 bits.</summary>
     [JsonPropertyName("totalAddresses")]
-    public long? TotalAddresses { get; set; }
+    [JsonConverter(typeof(BigIntegerJsonConverter))]
+    public BigInteger? TotalAddresses { get; set; }
 
     /// <summary>Announcing autonomous systems.</summary>
     [JsonPropertyName("carriers")]

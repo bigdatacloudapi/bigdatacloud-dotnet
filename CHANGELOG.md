@@ -26,6 +26,8 @@ The format is based on Keep a Changelog, and this project uses semantic versioni
 - `GetAsnInfoFullAsync` is the name for the full ASN call. `batchSize` and `offset` on the two required paging calls default to 10 and 0.
 - `ValidatePhoneAsync` requires `countryCode`, matching the API.
 - Booleans and numbers stay null when the API omits them.
+- Address counts (`totalAddresses`, `totalAnnounced`, and `size`) are arbitrary-precision integers, so an IPv6 value larger than 64 bits is kept exactly.
+- HTTP 403 classification follows the API text. A description that contains both "monthly" and "reached" is `QuotaExceeded`. The generic "access denied or your quota limit has been exceeded" sentence is `InvalidKey`. Any other 403 is `AccessDenied`. A response that cannot be decoded is `Server`.
 - Example IP addresses in the documentation and samples are `54.91.86.70` (pending owner approval; see `ExampleValues.Ip`).
 - GraphQL calls send variables in the JSON body and the same `x-bdc-key` header. `isAnycast` is not requested in GraphQL selections.
 

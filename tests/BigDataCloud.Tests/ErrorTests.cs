@@ -74,11 +74,14 @@ public class ErrorTests
     }
 
     [Theory]
-    [InlineData(403, """{"description":"The API key is invalid"}""", BigDataCloudErrorKind.InvalidKey)]
-    [InlineData(403, """{"description":"monthly quota exceeded"}""", BigDataCloudErrorKind.QuotaExceeded)]
+    [InlineData(403, """{"description":"access denied or your quota limit has been exceeded"}""", BigDataCloudErrorKind.InvalidKey)]
+    [InlineData(403, """{"description":"the maximum allowed amount of monthly api requests has been reached"}""", BigDataCloudErrorKind.QuotaExceeded)]
+    [InlineData(403, """{"description":"The API key is invalid"}""", BigDataCloudErrorKind.AccessDenied)]
+    [InlineData(403, """{"description":"monthly quota exceeded"}""", BigDataCloudErrorKind.AccessDenied)]
     [InlineData(403, """{"description":"nope"}""", BigDataCloudErrorKind.AccessDenied)]
     [InlineData(404, """{"description":"no valid entry"}""", BigDataCloudErrorKind.NotFound)]
     [InlineData(405, """{"description":"IP address is not valid"}""", BigDataCloudErrorKind.InvalidRequest)]
+    [InlineData(401, """{"description":"unauthorised"}""", BigDataCloudErrorKind.InvalidRequest)]
     [InlineData(400, """{"description":"bad request"}""", BigDataCloudErrorKind.InvalidRequest)]
     public async Task HttpStatus_MapsToKind(int status, string body, BigDataCloudErrorKind kind)
     {
@@ -210,7 +213,47 @@ public class ErrorTests
 
         await client.GraphQL.IpGeolocation.IpDataAsync(ExampleValues.Ip, q => q.HazardReport());
 
-        Assert.DoesNotContain("isAnycast", handler.Requests[0].Body);
+        var body = handler.Requests[0].Body;
+        Assert.DoesNotContain("isAnycast", body);
+        Assert.Contains("isKnownAsMailServer", body);
+        Assert.Contains("mailServerDomain", body);
+        Assert.Contains("isKnownAsPublicRouter", body);
+        Assert.Contains("isUnreachable", body);
+        Assert.Contains("isSpamhausEdrop", body);
+        Assert.Contains("isSpamhausAsnDrop", body);
+        Assert.Contains("isBlacklistedUceprotect", body);
+        Assert.Contains("isBlacklistedBlocklistDe", body);
+        Assert.Contains("isHostingAsn", body);
+        Assert.Contains("iCloudPrivateRelay", body);
+    }
+
+    [Fact]
+    public async Task GraphQl_GenericDenialOnHttp500_IsInvalidKey()
+    {
+        var handler = new RecordingHandler(
+            """{"errors":[{"message":"access denied or your quota limit has been exceeded"}]}""",
+            HttpStatusCode.InternalServerError);
+        using var client = ClientFactory.Create(handler);
+
+        var ex = await Assert.ThrowsAsync<BigDataCloudException>(() =>
+            client.GraphQlAsync("ip-geolocation", "{ ipData { ip } }"));
+
+        Assert.Equal(BigDataCloudErrorKind.InvalidKey, ex.Kind);
+        Assert.Equal(500, ex.StatusCode);
+    }
+
+    [Fact]
+    public async Task GraphQl_MonthlyQuotaMessage_IsQuotaExceeded()
+    {
+        var handler = new RecordingHandler(
+            """{"errors":[{"message":"the maximum allowed amount of monthly api requests has been reached"}]}""",
+            HttpStatusCode.InternalServerError);
+        using var client = ClientFactory.Create(handler);
+
+        var ex = await Assert.ThrowsAsync<BigDataCloudException>(() =>
+            client.GraphQlAsync("ip-geolocation", "{ ipData { ip } }"));
+
+        Assert.Equal(BigDataCloudErrorKind.QuotaExceeded, ex.Kind);
     }
 
     [Fact]

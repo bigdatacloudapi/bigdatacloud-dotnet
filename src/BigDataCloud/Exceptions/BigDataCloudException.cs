@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace BigDataCloud.Exceptions;
 
 /// <summary>
@@ -10,22 +8,30 @@ public enum BigDataCloudErrorKind
     /// <summary>No API key, or an argument rejected before a request was sent.</summary>
     Configuration,
 
-    /// <summary>HTTP 403 and the description indicates a missing, invalid, or unauthorised key.</summary>
+    /// <summary>
+    /// HTTP 403 whose description is the generic
+    /// "access denied or your quota limit has been exceeded" sentence.
+    /// The API uses that sentence for a missing, invalid, blacklisted, or not-entitled key.
+    /// A GraphQL <c>errors</c> message with the same sentence is also this kind.
+    /// </summary>
     InvalidKey,
 
-    /// <summary>HTTP 403 and the description indicates the quota or limit was exceeded.</summary>
+    /// <summary>
+    /// The description contains both "monthly" and "reached",
+    /// which is how the API reports that the monthly request allowance is used up.
+    /// </summary>
     QuotaExceeded,
 
-    /// <summary>HTTP 403 whose description matches neither an invalid key nor a quota limit.</summary>
+    /// <summary>HTTP 403 that is neither the generic key sentence nor the monthly-quota sentence.</summary>
     AccessDenied,
 
     /// <summary>HTTP 404.</summary>
     NotFound,
 
-    /// <summary>HTTP 400 or 405, including an IP address the API rejects, or a response that could not be decoded.</summary>
+    /// <summary>Any other 4xx, including 400, 401, and 405. The API does not send HTTP 401.</summary>
     InvalidRequest,
 
-    /// <summary>HTTP 5xx after retries.</summary>
+    /// <summary>HTTP 5xx after retries, or a response body that could not be decoded.</summary>
     Server,
 
     /// <summary>The connection failed or timed out.</summary>
@@ -38,14 +44,6 @@ public enum BigDataCloudErrorKind
 /// </summary>
 public class BigDataCloudException : Exception
 {
-    private static readonly Regex QuotaPattern = new(
-        "quota|limit|exceed",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
-
-    private static readonly Regex KeyPattern = new(
-        "key|unauthori|access denied",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
-
     /// <summary>Stable classification of this failure.</summary>
     public BigDataCloudErrorKind Kind { get; }
 
@@ -111,30 +109,63 @@ public class BigDataCloudException : Exception
             inner: inner);
 
     /// <summary>
-    /// Classifies an HTTP status. 403 uses the description: quota wording wins over key wording,
-    /// because the documented 403 sentence mentions both.
+    /// Classifies an HTTP status. HTTP 403 uses <see cref="ClassifyDenied"/>.
+    /// HTTP 401 is <see cref="BigDataCloudErrorKind.InvalidRequest"/> because the API does not send it.
     /// </summary>
     public static BigDataCloudErrorKind Classify(int statusCode, string? description) => statusCode switch
     {
         404 => BigDataCloudErrorKind.NotFound,
-        400 or 405 => BigDataCloudErrorKind.InvalidRequest,
+        400 or 401 or 405 => BigDataCloudErrorKind.InvalidRequest,
         >= 500 => BigDataCloudErrorKind.Server,
         403 => ClassifyDenied(description),
         _ => BigDataCloudErrorKind.InvalidRequest,
     };
 
-    /// <summary>Classifies a 403 description. Quota is tested first, then key wording, then access denied.</summary>
+    /// <summary>
+    /// Classifies a 403 description, or a GraphQL error message that uses the same sentences.
+    /// Monthly quota requires both "monthly" and "reached". The generic access-denied sentence is an invalid key.
+    /// Any other text is <see cref="BigDataCloudErrorKind.AccessDenied"/>.
+    /// </summary>
     public static BigDataCloudErrorKind ClassifyDenied(string? description)
     {
         if (string.IsNullOrEmpty(description))
             return BigDataCloudErrorKind.AccessDenied;
 
-        if (QuotaPattern.IsMatch(description))
+        if (IsMonthlyQuota(description))
             return BigDataCloudErrorKind.QuotaExceeded;
 
-        if (KeyPattern.IsMatch(description))
+        if (IsGenericKeyDenial(description))
             return BigDataCloudErrorKind.InvalidKey;
 
         return BigDataCloudErrorKind.AccessDenied;
     }
+
+    /// <summary>
+    /// Classifies a GraphQL <c>errors</c> payload. The message is checked with
+    /// <see cref="ClassifyDenied"/> first, including when the HTTP status is 500.
+    /// Anything else follows <see cref="Classify"/>.
+    /// </summary>
+    public static BigDataCloudErrorKind ClassifyGraphQl(int statusCode, string? message)
+    {
+        if (IsMonthlyQuota(message))
+            return BigDataCloudErrorKind.QuotaExceeded;
+
+        if (IsGenericKeyDenial(message))
+            return BigDataCloudErrorKind.InvalidKey;
+
+        return statusCode == 403
+            ? BigDataCloudErrorKind.AccessDenied
+            : Classify(statusCode, message);
+    }
+
+    private static bool IsMonthlyQuota(string? text) =>
+        text is not null
+        && text.Contains("monthly", StringComparison.OrdinalIgnoreCase)
+        && text.Contains("reached", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsGenericKeyDenial(string? text) =>
+        text is not null
+        && text.Contains(
+            "access denied or your quota limit has been exceeded",
+            StringComparison.OrdinalIgnoreCase);
 }

@@ -54,10 +54,34 @@ public sealed class IpDataQueryBuilder
 
     /// <summary>
     /// Include the hazard report.
-    /// <c>isAnycast</c> is modelled on the REST hazard report. It is not requested here,
-    /// because the GraphQL schema shipped with the server clone does not expose it.
+    /// <c>isAnycast</c> is modelled on the REST hazard report and is not requested over GraphQL until the GraphQL schema is confirmed to expose it.
     /// </summary>
-    public IpDataQueryBuilder HazardReport() { _b.AddNested("hazardReport", new QueryBuilder().Add("securityThreat").Add("isKnownAsTorServer").Add("isKnownAsVpn").Add("isKnownAsProxy").Add("isSpamhausDrop").Add("hostingLikelihood").Add("isCellular").Add("userRisk { risk description }")); return this; }
+    public IpDataQueryBuilder HazardReport()
+    {
+        _b.AddNested(
+            "hazardReport",
+            new QueryBuilder()
+                .Add("securityThreat")
+                .Add("isKnownAsTorServer")
+                .Add("isKnownAsVpn")
+                .Add("isKnownAsProxy")
+                .Add("isKnownAsMailServer")
+                .Add("mailServerDomain")
+                .Add("isKnownAsPublicRouter")
+                .Add("isBogon")
+                .Add("isUnreachable")
+                .Add("isSpamhausDrop")
+                .Add("isSpamhausEdrop")
+                .Add("isSpamhausAsnDrop")
+                .Add("isBlacklistedUceprotect")
+                .Add("isBlacklistedBlocklistDe")
+                .Add("hostingLikelihood")
+                .Add("isHostingAsn")
+                .Add("isCellular")
+                .Add("iCloudPrivateRelay")
+                .Add("userRisk { risk description }"));
+        return this;
+    }
 
     /// <summary>Include network information (BGP prefix, carriers).</summary>
     public IpDataQueryBuilder Network() { _b.AddNested("network", new QueryBuilder().Add("registryStatus").Add("isBogon").Add("bgpPrefix { cidrString firstIp { ipString } lastIp { ipString } }")); return this; }

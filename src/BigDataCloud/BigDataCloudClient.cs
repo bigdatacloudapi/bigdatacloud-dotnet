@@ -13,10 +13,19 @@ namespace BigDataCloud;
 /// </summary>
 public sealed class BigDataCloudClientOptions
 {
-    /// <summary>API origin. Defaults to <see cref="BigDataCloudClient.DefaultBaseUrl"/>.</summary>
+    /// <summary>
+    /// API origin used when this SDK creates the HTTP client.
+    /// Defaults to <see cref="BigDataCloudClient.DefaultBaseUrl"/>.
+    /// Ignored when <see cref="HttpClient"/> is set. Set <see cref="System.Net.Http.HttpClient.BaseAddress"/> on that client instead.
+    /// </summary>
     public string BaseUrl { get; set; } = BigDataCloudClient.DefaultBaseUrl;
 
-    /// <summary>Per-request timeout. Defaults to 30 seconds.</summary>
+    /// <summary>
+    /// Per-request timeout. Defaults to 30 seconds.
+    /// When this SDK creates the HTTP client, this becomes <see cref="System.Net.Http.HttpClient.Timeout"/>.
+    /// When <see cref="HttpClient"/> is supplied, that client's timeout is left unchanged and this value
+    /// is applied to each request with a linked cancellation token.
+    /// </summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
@@ -25,7 +34,10 @@ public sealed class BigDataCloudClientOptions
     /// </summary>
     public int MaxRetries { get; set; } = 2;
 
-    /// <summary>An existing HTTP client. When set, the SDK does not dispose it.</summary>
+    /// <summary>
+    /// An existing HTTP client, for example from <c>IHttpClientFactory</c>.
+    /// When set, the SDK does not dispose it, does not change its base address, and applies <see cref="Timeout"/> per request.
+    /// </summary>
     public HttpClient? HttpClient { get; set; }
 }
 
@@ -43,6 +55,7 @@ public sealed class BigDataCloudClient : IDisposable
     private readonly string _apiKey;
     private readonly bool _ownsHttpClient;
     private readonly int _maxRetries;
+    private readonly TimeSpan? _perRequestTimeout;
 
     /// <summary>IP Geolocation endpoints.</summary>
     public IpGeolocationApi IpGeolocation { get; }
@@ -98,30 +111,75 @@ public sealed class BigDataCloudClient : IDisposable
     {
     }
 
-    /// <summary>Creates a client from options. A client created here is disposed by this instance unless <see cref="BigDataCloudClientOptions.HttpClient"/> is set.</summary>
+    /// <summary>
+    /// Creates a client from options. A client created here is disposed by this instance unless
+    /// <see cref="BigDataCloudClientOptions.HttpClient"/> is set.
+    /// </summary>
     public BigDataCloudClient(string apiKey, BigDataCloudClientOptions options)
-        : this(
-            apiKey,
-            options?.HttpClient ?? CreateDefaultHttpClient(
-                string.IsNullOrWhiteSpace(options?.BaseUrl) ? DefaultBaseUrl : options!.BaseUrl,
-                options?.Timeout ?? TimeSpan.FromSeconds(30)),
-            ownsHttpClient: options?.HttpClient is null,
-            maxRetries: options?.MaxRetries ?? 2)
+        : this(Prepare(apiKey, options))
     {
-        if (options is null)
-            throw new ArgumentNullException(nameof(options));
     }
 
     /// <summary>
     /// Creates a client that uses a caller-owned <see cref="HttpClient"/>, for example from <c>IHttpClientFactory</c>.
-    /// Set <see cref="HttpClient.BaseAddress"/> to <see cref="DefaultBaseUrl"/>. This instance does not dispose <paramref name="httpClient"/>.
+    /// Set <see cref="HttpClient.BaseAddress"/> to <see cref="DefaultBaseUrl"/>.
+    /// This overload uses that client's own timeout and does not dispose <paramref name="httpClient"/>.
     /// </summary>
     public BigDataCloudClient(string apiKey, HttpClient httpClient)
-        : this(apiKey, httpClient, ownsHttpClient: false, maxRetries: 2)
+        : this(PrepareSupplied(apiKey, httpClient))
     {
     }
 
-    private BigDataCloudClient(string apiKey, HttpClient httpClient, bool ownsHttpClient, int maxRetries)
+    private BigDataCloudClient(Prepared prepared)
+    {
+        _apiKey = prepared.ApiKey;
+        _http = prepared.HttpClient;
+        _ownsHttpClient = prepared.OwnsHttpClient;
+        _maxRetries = prepared.MaxRetries;
+        _perRequestTimeout = prepared.PerRequestTimeout;
+
+        IpGeolocation = new IpGeolocationApi(this);
+        ReverseGeocoding = new ReverseGeocodingApi(this);
+        Verification = new VerificationApi(this);
+        NetworkEngineering = new NetworkEngineeringApi(this);
+        GraphQL = new GraphQlClient(this);
+    }
+
+    private readonly record struct Prepared(
+        string ApiKey,
+        HttpClient HttpClient,
+        bool OwnsHttpClient,
+        int MaxRetries,
+        TimeSpan? PerRequestTimeout);
+
+    private static Prepared Prepare(string apiKey, BigDataCloudClientOptions options)
+    {
+        if (options is null)
+            throw new ArgumentNullException(nameof(options));
+
+        if (string.IsNullOrWhiteSpace(apiKey))
+            throw BigDataCloudException.Configuration("API key must not be empty.");
+
+        if (options.MaxRetries < 0)
+            throw BigDataCloudException.Configuration("maxRetries must be zero or greater.");
+
+        if (options.Timeout <= TimeSpan.Zero)
+            throw BigDataCloudException.Configuration("timeout must be greater than zero.");
+
+        var supplied = options.HttpClient;
+        var http = supplied ?? CreateDefaultHttpClient(
+            string.IsNullOrWhiteSpace(options.BaseUrl) ? DefaultBaseUrl : options.BaseUrl,
+            options.Timeout);
+
+        return new Prepared(
+            apiKey,
+            http,
+            supplied is null,
+            options.MaxRetries,
+            supplied is null ? null : options.Timeout);
+    }
+
+    private static Prepared PrepareSupplied(string apiKey, HttpClient httpClient)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
             throw BigDataCloudException.Configuration("API key must not be empty.");
@@ -129,19 +187,7 @@ public sealed class BigDataCloudClient : IDisposable
         if (httpClient is null)
             throw BigDataCloudException.Configuration("HTTP client must not be null.");
 
-        if (maxRetries < 0)
-            throw BigDataCloudException.Configuration("maxRetries must be zero or greater.");
-
-        _apiKey = apiKey;
-        _http = httpClient;
-        _ownsHttpClient = ownsHttpClient;
-        _maxRetries = maxRetries;
-
-        IpGeolocation = new IpGeolocationApi(this);
-        ReverseGeocoding = new ReverseGeocodingApi(this);
-        Verification = new VerificationApi(this);
-        NetworkEngineering = new NetworkEngineeringApi(this);
-        GraphQL = new GraphQlClient(this);
+        return new Prepared(apiKey, httpClient, false, 2, null);
     }
 
     /// <summary>
@@ -186,7 +232,7 @@ public sealed class BigDataCloudClient : IDisposable
         catch (JsonException ex)
         {
             throw new BigDataCloudException(
-                BigDataCloudErrorKind.InvalidRequest,
+                BigDataCloudErrorKind.Server,
                 $"Could not deserialise the response from '{path}'.",
                 200,
                 Protect(body),
@@ -245,11 +291,14 @@ public sealed class BigDataCloudClient : IDisposable
                 if (jsonBody is not null)
                     request.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
 
+                using var timeout = StartRequestTimeout(cancellationToken);
+                var token = timeout?.Token ?? cancellationToken;
+
                 using var response = await _http
-                    .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+                    .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
                     .ConfigureAwait(false);
 
-                var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                var body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
                 var status = (int)response.StatusCode;
 
                 if (response.IsSuccessStatusCode)
@@ -306,22 +355,26 @@ public sealed class BigDataCloudClient : IDisposable
     {
         try
         {
-            var model = JsonSerializer.Deserialize<T>(json, JsonDefaults.Options)
+            using var doc = JsonDocument.Parse(json);
+            var model = doc.RootElement.Deserialize<T>(JsonDefaults.Options)
                 ?? throw new BigDataCloudException(
-                    BigDataCloudErrorKind.InvalidRequest,
+                    BigDataCloudErrorKind.Server,
                     $"Could not deserialise the response from '{endpoint}'. The body was empty.",
                     status,
                     Protect(json),
                     endpoint: endpoint);
 
-            using var doc = JsonDocument.Parse(json);
             model.Raw = doc.RootElement.Clone();
             return model;
+        }
+        catch (BigDataCloudException)
+        {
+            throw;
         }
         catch (JsonException ex)
         {
             throw new BigDataCloudException(
-                BigDataCloudErrorKind.InvalidRequest,
+                BigDataCloudErrorKind.Server,
                 $"Could not deserialise the response from '{endpoint}'. The API returned a payload that did not match the expected shape.",
                 status,
                 Protect(json),
@@ -380,6 +433,16 @@ public sealed class BigDataCloudClient : IDisposable
         return null;
     }
 
+    private CancellationTokenSource? StartRequestTimeout(CancellationToken cancellationToken)
+    {
+        if (_perRequestTimeout is not { } limit)
+            return null;
+
+        var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(limit);
+        return timeout;
+    }
+
     private static bool IsRetryableStatus(int status) => status is 500 or 502 or 503 or 504;
 
     private static bool IsTransportFailure(Exception ex, CancellationToken cancellationToken) =>
@@ -431,11 +494,13 @@ public sealed class BigDataCloudClient : IDisposable
         if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var origin))
             throw BigDataCloudException.Configuration("baseUrl must be an absolute URI.");
 
-        var handler = new HttpClientHandler();
-        if (handler.SupportsAutomaticDecompression)
-            handler.AutomaticDecompression = DecompressionMethods.All;
+        var handler = new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            AutomaticDecompression = DecompressionMethods.All,
+        };
 
-        return new HttpClient(handler)
+        return new HttpClient(handler, disposeHandler: true)
         {
             BaseAddress = origin,
             Timeout = timeout,

@@ -44,7 +44,7 @@ using BigDataCloud;
 var client = new BigDataCloudClient(Environment.GetEnvironmentVariable("BIGDATACLOUD_API_KEY")!);
 ```
 
-In ASP.NET Core, pass an `HttpClient` from `IHttpClientFactory` through `BigDataCloudClientOptions`. Set `Timeout` and `MaxRetries` on that options object. The default base URL is `https://api-bdc.net`. Requests use absolute paths such as `/data/ip-geolocation`.
+In ASP.NET Core, pass an `HttpClient` from `IHttpClientFactory` through `BigDataCloudClientOptions`. `BaseUrl` is not applied to a client you supply: set `BaseAddress` on that client. `Timeout` is applied to each request. `MaxRetries` still comes from the options. The default base URL is `https://api-bdc.net`. Requests use absolute paths such as `/data/ip-geolocation`. A client this SDK creates recycles connections after five minutes so a long-lived instance picks up DNS changes.
 
 ## Endpoints
 
@@ -138,12 +138,12 @@ Failures throw `BigDataCloudException`. It carries `Kind`, `StatusCode`, `Descri
 | Kind | When |
 |---|---|
 | `Configuration` | Missing key, or a parameter rejected before the request |
-| `InvalidKey` | HTTP 403 and the body says the key is invalid or unauthorised |
-| `QuotaExceeded` | HTTP 403 and the body says the quota or limit was exceeded |
-| `AccessDenied` | HTTP 403 for any other reason |
+| `InvalidKey` | HTTP 403 with the sentence "access denied or your quota limit has been exceeded" (a missing, invalid, blacklisted, or not-entitled key). The same sentence in a GraphQL error is this kind even when the HTTP status is 500. |
+| `QuotaExceeded` | The description contains both "monthly" and "reached" |
+| `AccessDenied` | Any other HTTP 403 |
 | `NotFound` | HTTP 404 |
-| `InvalidRequest` | Any other 4xx, including 400 and 405 |
-| `Server` | HTTP 500, 502, 503, or 504 after retries |
+| `InvalidRequest` | Any other 4xx, including 400, 401, and 405 |
+| `Server` | HTTP 500, 502, 503, or 504 after retries, or a response that could not be decoded |
 | `Network` | The connection failed after retries |
 
 ```csharp

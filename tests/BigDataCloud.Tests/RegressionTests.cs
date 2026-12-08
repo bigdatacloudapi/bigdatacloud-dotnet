@@ -97,6 +97,7 @@ public sealed class RegressionTests
         // 1.0.1 read the body from an already-opened stream → could come back empty.
         Assert.False(string.IsNullOrEmpty(ex.ResponseBody));
         Assert.Equal("access denied or your quota limit has been exceeded", ex.ApiDescription);
+        Assert.Equal(BigDataCloudErrorKind.InvalidKey, ex.Kind);
         Assert.Contains("quota limit", ex.Message);
     }
 
@@ -109,7 +110,8 @@ public sealed class RegressionTests
             () => client.IpGeolocation.GetAsync(ExampleValues.Ip));
 
         Assert.Contains("deserialise", ex.Message);
-        Assert.IsType<JsonException>(ex.InnerException);
+        Assert.Equal(BigDataCloudErrorKind.Server, ex.Kind);
+        Assert.IsAssignableFrom<JsonException>(ex.InnerException);
     }
 
     [Fact]

@@ -86,7 +86,7 @@ public sealed class GraphQlClient
         catch (JsonException ex)
         {
             throw new BigDataCloudException(
-                status >= 500 ? BigDataCloudErrorKind.Server : BigDataCloudErrorKind.InvalidRequest,
+                BigDataCloudErrorKind.Server,
                 $"BigDataCloud GraphQL returned a non-JSON response from '{schema}' (HTTP {status}).",
                 status,
                 safeBody,
@@ -117,14 +117,8 @@ public sealed class GraphQlClient
                 : "no error message supplied by the API");
 
             var description = _client.Protect(TryDescription(doc));
-            var kind = status == 403
-                ? BigDataCloudException.ClassifyDenied(description ?? detail)
-                : status switch
-                {
-                    404 => BigDataCloudErrorKind.NotFound,
-                    >= 500 => BigDataCloudErrorKind.Server,
-                    _ => BigDataCloudErrorKind.InvalidRequest,
-                };
+            var textForKind = messages.Count > 0 ? detail : description;
+            var kind = BigDataCloudException.ClassifyGraphQl(status, textForKind);
 
             throw new BigDataCloudException(
                 kind,
@@ -137,8 +131,11 @@ public sealed class GraphQlClient
 
         if (doc.ValueKind != JsonValueKind.Object || !doc.TryGetProperty("data", out var data))
         {
+            var kind = status is >= 200 and < 300
+                ? BigDataCloudErrorKind.Server
+                : BigDataCloudException.Classify(status, TryDescription(doc));
             throw new BigDataCloudException(
-                BigDataCloudException.Classify(status, TryDescription(doc)),
+                kind,
                 $"Unexpected GraphQL response from '{schema}' — no 'data' element.",
                 status,
                 safeBody,

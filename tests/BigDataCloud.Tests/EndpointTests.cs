@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Globalization;
+using System.Numerics;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -218,6 +220,11 @@ public class EndpointTests
                     break;
                 case JsonValueKind.Number when actual is long number:
                     Assert.Equal(property.Value.GetInt64(), number);
+                    break;
+                case JsonValueKind.Number when actual is BigInteger number:
+                    Assert.Equal(
+                        BigInteger.Parse(property.Value.GetRawText(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture),
+                        number);
                     break;
                 case JsonValueKind.Number when actual is int number:
                     Assert.Equal(property.Value.GetInt32(), number);
