@@ -20,7 +20,18 @@ jobs:
             10.0.x
             11.0.x
       - name: Test
-        run: dotnet test tests/BigDataCloud.Tests/BigDataCloud.Tests.csproj -c Release -f net10.0 --filter "Category!=Live"
+        run: |
+          dotnet test tests/BigDataCloud.Tests/BigDataCloud.Tests.csproj -c Release -f net10.0 --filter "Category!=Live"
+          dotnet test tests/BigDataCloud.Tests/BigDataCloud.Tests.csproj -c Release -f net11.0 --filter "Category!=Live"
+      - name: Check the tag matches the package version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(dotnet msbuild src/BigDataCloud/BigDataCloud.csproj -getProperty:Version -nologo)"
+          version="${version//$'\r'/}"
+          if [ "$tag" != "$version" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match package version ${version}." >&2
+            exit 1
+          fi
       - name: Pack
         run: dotnet pack src/BigDataCloud/BigDataCloud.csproj -c Release -o dist
       - name: Publish to NuGet

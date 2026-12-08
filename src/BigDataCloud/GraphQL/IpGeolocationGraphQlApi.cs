@@ -32,7 +32,7 @@ public sealed class IpGeolocationGraphQlApi
 
         var query = "query ($ip: String, $locale: String) { ipData(ip: $ip, locale: $locale) { " + builder.Build() + " } }";
         var data = await _client.QueryAsync("ip-geolocation", query, variables, null, cancellationToken).ConfigureAwait(false);
-        return data.GetProperty("ipData");
+        return GraphQlClient.RequireRoot(data, "ipData");
     }
 
     /// <summary>Queries <c>countryInfo</c>.</summary>
@@ -54,7 +54,7 @@ public sealed class IpGeolocationGraphQlApi
             }
             """;
         var data = await _client.QueryAsync("ip-geolocation", query, variables, null, cancellationToken).ConfigureAwait(false);
-        return data.GetProperty("countryInfo");
+        return GraphQlClient.RequireRoot(data, "countryInfo");
     }
 
     /// <summary>Queries <c>userAgent</c>.</summary>
@@ -70,7 +70,7 @@ public sealed class IpGeolocationGraphQlApi
             }
             """;
         var data = await _client.QueryAsync("ip-geolocation", query, variables, null, cancellationToken).ConfigureAwait(false);
-        return data.GetProperty("userAgent");
+        return GraphQlClient.RequireRoot(data, "userAgent");
     }
 
     /// <summary>Queries <c>asnInfo</c> on the IP Geolocation schema.</summary>
@@ -88,7 +88,7 @@ public sealed class IpGeolocationGraphQlApi
             }
             """;
         var data = await _client.QueryAsync("ip-geolocation", query, variables, null, cancellationToken).ConfigureAwait(false);
-        return data.GetProperty("asnInfo");
+        return GraphQlClient.RequireRoot(data, "asnInfo");
     }
 
     /// <summary>Queries <c>timezoneInfo</c>.</summary>
@@ -106,7 +106,7 @@ public sealed class IpGeolocationGraphQlApi
             }
             """;
         var data = await _client.QueryAsync("ip-geolocation", query, variables, null, cancellationToken).ConfigureAwait(false);
-        return data.GetProperty("timezoneInfo");
+        return GraphQlClient.RequireRoot(data, "timezoneInfo");
     }
 
     /// <summary>Sends a raw query to the IP Geolocation schema.</summary>

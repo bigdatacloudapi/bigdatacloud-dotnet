@@ -33,10 +33,10 @@ public sealed class ReverseGeocodingGraphQlApi
         if (locale is not null)
             variables["locale"] = locale;
 
-        var query = "query ($latitude: Float!, $longitude: Float!, $locale: String) { locationData(latitude: $latitude, longitude: $longitude, locale: $locale) { "
+        var query = "query ($latitude: Float, $longitude: Float, $locale: String) { locationData(latitude: $latitude, longitude: $longitude, locale: $locale) { "
             + builder.Build() + " } }";
         var data = await _client.QueryAsync("reverse-geocoding", query, variables, null, cancellationToken).ConfigureAwait(false);
-        return data.GetProperty("locationData");
+        return GraphQlClient.RequireRoot(data, "locationData");
     }
 
     /// <summary>Sends a raw query to the Reverse Geocoding schema.</summary>

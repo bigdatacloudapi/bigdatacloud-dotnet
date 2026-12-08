@@ -202,7 +202,7 @@ public sealed class RegressionTests
     {
         const string secret = "super-secret-key-value";
         var handler = new CapturingHandler("""{"status":403,"description":"denied"}""", HttpStatusCode.Forbidden);
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api-bdc.net/data/") };
+        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api-bdc.net/") };
         using var client = new BigDataCloudClient(secret, http);
 
         var ex = await Assert.ThrowsAsync<BigDataCloudException>(

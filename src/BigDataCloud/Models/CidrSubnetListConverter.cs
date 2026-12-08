@@ -8,7 +8,7 @@ namespace BigDataCloud.Models;
 /// Live responses use objects. The shared synthetic fixture uses a placeholder string
 /// for the recursive tree, which the API does not currently populate.
 /// </summary>
-public sealed class CidrSubnetListConverter : JsonConverter<List<CidrNetwork>?>
+internal sealed class CidrSubnetListConverter : JsonConverter<List<CidrNetwork>?>
 {
     /// <inheritdoc />
     public override List<CidrNetwork>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)

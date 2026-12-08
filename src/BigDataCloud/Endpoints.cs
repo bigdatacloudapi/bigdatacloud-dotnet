@@ -351,7 +351,7 @@ public sealed class NetworkEngineeringApi
         CancellationToken cancellationToken = default)
     {
         Args.Required(cidr, nameof(cidr));
-        Args.NonNegative(depthLimit, nameof(depthLimit));
+        Args.AtLeast(depthLimit, 1, nameof(depthLimit));
         Args.BatchIfSet(subnetsBatchSize, 20, nameof(subnetsBatchSize));
         Args.OffsetIfSet(subnetsOffset, nameof(subnetsOffset));
         return _client.GetAsync<NetworkByCidrResponse>("network-by-cidr", cancellationToken,

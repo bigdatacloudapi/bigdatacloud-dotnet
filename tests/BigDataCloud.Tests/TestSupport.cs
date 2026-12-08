@@ -5,11 +5,14 @@ namespace BigDataCloud.Tests;
 
 internal sealed class RecordingHandler : HttpMessageHandler
 {
+    private readonly object _gate = new();
     private readonly Func<int, HttpStatusCode> _status;
     private readonly Func<int, string> _body;
     private readonly Func<int, Exception?>? _error;
 
     public List<CapturedRequest> Requests { get; } = new();
+
+    public Func<CancellationToken, Task>? BeforeRespond { get; set; }
 
     public RecordingHandler(string body, HttpStatusCode status = HttpStatusCode.OK)
         : this(_ => status, _ => body)
@@ -25,18 +28,25 @@ internal sealed class RecordingHandler : HttpMessageHandler
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        var call = Requests.Count + 1;
+        if (BeforeRespond is not null)
+            await BeforeRespond(cancellationToken).ConfigureAwait(false);
+
         var body = request.Content is null
             ? null
             : await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
         request.Headers.TryGetValues("x-bdc-key", out var keyValues);
-        Requests.Add(new CapturedRequest(
-            request.Method.Method,
-            request.RequestUri,
-            keyValues?.SingleOrDefault(),
-            request.Headers.UserAgent.ToString(),
-            body));
+        int call;
+        lock (_gate)
+        {
+            call = Requests.Count + 1;
+            Requests.Add(new CapturedRequest(
+                request.Method.Method,
+                request.RequestUri,
+                keyValues?.SingleOrDefault(),
+                request.Headers.UserAgent.ToString(),
+                body));
+        }
 
         var error = _error?.Invoke(call);
         if (error is not null)

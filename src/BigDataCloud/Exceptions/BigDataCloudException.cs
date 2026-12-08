@@ -31,7 +31,7 @@ public enum BigDataCloudErrorKind
     /// <summary>Any other 4xx, including 400, 401, and 405. The API does not send HTTP 401.</summary>
     InvalidRequest,
 
-    /// <summary>HTTP 5xx after retries, or a response body that could not be decoded.</summary>
+    /// <summary>Any HTTP 5xx after retries, an unexpected redirect, or a response body that could not be decoded.</summary>
     Server,
 
     /// <summary>The connection failed or timed out.</summary>

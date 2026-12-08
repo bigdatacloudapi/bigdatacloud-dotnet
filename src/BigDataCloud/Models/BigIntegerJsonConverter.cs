@@ -10,7 +10,7 @@ namespace BigDataCloud.Models;
 /// Reads an address count that may be a 128-bit integer. The exact decimal text is preserved.
 /// A missing value stays null. This converter is not used for a missing property.
 /// </summary>
-public sealed class BigIntegerJsonConverter : JsonConverter<BigInteger>
+internal sealed class BigIntegerJsonConverter : JsonConverter<BigInteger>
 {
     /// <inheritdoc />
     public override BigInteger Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)

@@ -23,7 +23,7 @@ public sealed class VerificationGraphQlApi
             }
             """;
         var data = await _client.QueryAsync("phone-email", query, variables, null, cancellationToken).ConfigureAwait(false);
-        return data.GetProperty("emailVerification");
+        return GraphQlClient.RequireRoot(data, "emailVerification");
     }
 
     /// <summary>Queries <c>phoneNumber</c>. <paramref name="ip"/> and <paramref name="locale"/> are omitted unless set.</summary>
@@ -51,7 +51,7 @@ public sealed class VerificationGraphQlApi
             }
             """;
         var data = await _client.QueryAsync("phone-email", query, variables, null, cancellationToken).ConfigureAwait(false);
-        return data.GetProperty("phoneNumber");
+        return GraphQlClient.RequireRoot(data, "phoneNumber");
     }
 
     /// <summary>Sends a raw query to the phone and email schema.</summary>

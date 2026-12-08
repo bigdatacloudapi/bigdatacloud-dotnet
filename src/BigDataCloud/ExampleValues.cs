@@ -2,11 +2,11 @@ namespace BigDataCloud;
 
 /// <summary>
 /// Example values for documentation, samples, and tests.
-/// The IP address is pending final owner approval. Change <see cref="Ip"/> here to swap it.
+/// Change <see cref="Ip"/> here to swap the example address everywhere it is used.
 /// </summary>
 public static class ExampleValues
 {
-    /// <summary>Example IP address. Pending owner approval.</summary>
+    /// <summary>Example IP address.</summary>
     public const string Ip = "54.91.86.70";
 
     /// <summary>Origin autonomous system of <see cref="Ip"/>.</summary>

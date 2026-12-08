@@ -84,12 +84,12 @@
         {
           "name": "asn",
           "type": "string",
-          "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+          "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
         },
         {
           "name": "asnNumeric",
           "type": "integer",
-          "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+          "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
         },
         {
           "name": "organisation",
@@ -99,7 +99,7 @@
         {
           "name": "name",
           "type": "string",
-          "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+          "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
         },
         {
           "name": "registry",
@@ -1319,12 +1319,12 @@
                 {
                   "name": "asn",
                   "type": "string",
-                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
                 },
                 {
                   "name": "asnNumeric",
                   "type": "integer",
-                  "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+                  "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
                 },
                 {
                   "name": "organisation",
@@ -1334,7 +1334,7 @@
                 {
                   "name": "name",
                   "type": "string",
-                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
                 },
                 {
                   "name": "registry",
@@ -1406,12 +1406,12 @@
                 {
                   "name": "asn",
                   "type": "string",
-                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
                 },
                 {
                   "name": "asnNumeric",
                   "type": "integer",
-                  "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+                  "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
                 },
                 {
                   "name": "organisation",
@@ -1421,7 +1421,7 @@
                 {
                   "name": "name",
                   "type": "string",
-                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
                 },
                 {
                   "name": "registry",
@@ -2024,12 +2024,12 @@
                 {
                   "name": "asn",
                   "type": "string",
-                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
                 },
                 {
                   "name": "asnNumeric",
                   "type": "integer",
-                  "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+                  "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
                 },
                 {
                   "name": "organisation",
@@ -2039,7 +2039,7 @@
                 {
                   "name": "name",
                   "type": "string",
-                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
                 },
                 {
                   "name": "registry",
@@ -2111,12 +2111,12 @@
                 {
                   "name": "asn",
                   "type": "string",
-                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
                 },
                 {
                   "name": "asnNumeric",
                   "type": "integer",
-                  "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+                  "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
                 },
                 {
                   "name": "organisation",
@@ -2126,7 +2126,7 @@
                 {
                   "name": "name",
                   "type": "string",
-                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
                 },
                 {
                   "name": "registry",
@@ -2858,12 +2858,12 @@
                 {
                   "name": "asn",
                   "type": "string",
-                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
                 },
                 {
                   "name": "asnNumeric",
                   "type": "integer",
-                  "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+                  "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
                 },
                 {
                   "name": "organisation",
@@ -2873,7 +2873,7 @@
                 {
                   "name": "name",
                   "type": "string",
-                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
                 },
                 {
                   "name": "registry",
@@ -2945,12 +2945,12 @@
                 {
                   "name": "asn",
                   "type": "string",
-                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
                 },
                 {
                   "name": "asnNumeric",
                   "type": "integer",
-                  "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+                  "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
                 },
                 {
                   "name": "organisation",
@@ -2960,7 +2960,7 @@
                 {
                   "name": "name",
                   "type": "string",
-                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
                 },
                 {
                   "name": "registry",
@@ -3148,12 +3148,12 @@
             {
               "name": "asn",
               "type": "string",
-              "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+              "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
             },
             {
               "name": "asnNumeric",
               "type": "integer",
-              "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+              "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
             },
             {
               "name": "organisation",
@@ -3163,7 +3163,7 @@
             {
               "name": "name",
               "type": "string",
-              "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+              "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
             },
             {
               "name": "registry",
@@ -3235,12 +3235,12 @@
             {
               "name": "asn",
               "type": "string",
-              "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+              "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
             },
             {
               "name": "asnNumeric",
               "type": "integer",
-              "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+              "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
             },
             {
               "name": "organisation",
@@ -3250,7 +3250,7 @@
             {
               "name": "name",
               "type": "string",
-              "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+              "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
             },
             {
               "name": "registry",
@@ -3700,12 +3700,12 @@
         {
           "name": "asn",
           "type": "string",
-          "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+          "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
         },
         {
           "name": "asnNumeric",
           "type": "integer",
-          "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+          "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
         },
         {
           "name": "organisation",
@@ -3715,7 +3715,7 @@
         {
           "name": "name",
           "type": "string",
-          "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+          "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
         },
         {
           "name": "registry",
@@ -3785,12 +3785,12 @@
             {
               "name": "asn",
               "type": "string",
-              "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+              "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
             },
             {
               "name": "asnNumeric",
               "type": "integer",
-              "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+              "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
             },
             {
               "name": "organisation",
@@ -3800,7 +3800,7 @@
             {
               "name": "name",
               "type": "string",
-              "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+              "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
             },
             {
               "name": "registry",
@@ -3852,12 +3852,12 @@
             {
               "name": "asn",
               "type": "string",
-              "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+              "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
             },
             {
               "name": "asnNumeric",
               "type": "integer",
-              "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+              "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
             },
             {
               "name": "organisation",
@@ -3867,7 +3867,7 @@
             {
               "name": "name",
               "type": "string",
-              "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+              "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
             },
             {
               "name": "registry",
@@ -4003,12 +4003,12 @@
         {
           "name": "asn",
           "type": "string",
-          "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+          "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
         },
         {
           "name": "asnNumeric",
           "type": "integer",
-          "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+          "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
         },
         {
           "name": "organisation",
@@ -4018,7 +4018,7 @@
         {
           "name": "name",
           "type": "string",
-          "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+          "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
         },
         {
           "name": "registry",
@@ -4088,12 +4088,12 @@
             {
               "name": "asn",
               "type": "string",
-              "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+              "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
             },
             {
               "name": "asnNumeric",
               "type": "integer",
-              "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+              "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
             },
             {
               "name": "organisation",
@@ -4103,7 +4103,7 @@
             {
               "name": "name",
               "type": "string",
-              "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+              "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
             },
             {
               "name": "registry",
@@ -4229,12 +4229,12 @@
         {
           "name": "asn",
           "type": "string",
-          "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+          "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
         },
         {
           "name": "asnNumeric",
           "type": "integer",
-          "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+          "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
         },
         {
           "name": "organisation",
@@ -4244,7 +4244,7 @@
         {
           "name": "name",
           "type": "string",
-          "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+          "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
         },
         {
           "name": "registry",
@@ -4319,12 +4319,12 @@
             {
               "name": "asn",
               "type": "string",
-              "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+              "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
             },
             {
               "name": "asnNumeric",
               "type": "integer",
-              "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+              "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
             },
             {
               "name": "organisation",
@@ -4334,7 +4334,7 @@
             {
               "name": "name",
               "type": "string",
-              "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+              "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
             },
             {
               "name": "registry",
@@ -4490,12 +4490,12 @@
             {
               "name": "asn",
               "type": "string",
-              "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+              "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
             },
             {
               "name": "asnNumeric",
               "type": "integer",
-              "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+              "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
             },
             {
               "name": "organisation",
@@ -4505,7 +4505,7 @@
             {
               "name": "name",
               "type": "string",
-              "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+              "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
             },
             {
               "name": "registry",
@@ -4726,12 +4726,12 @@
                 {
                   "name": "asn",
                   "type": "string",
-                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
                 },
                 {
                   "name": "asnNumeric",
                   "type": "integer",
-                  "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+                  "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
                 },
                 {
                   "name": "organisation",
@@ -4741,7 +4741,7 @@
                 {
                   "name": "name",
                   "type": "string",
-                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
                 },
                 {
                   "name": "registry",
@@ -5089,12 +5089,12 @@
                 {
                   "name": "asn",
                   "type": "string",
-                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
                 },
                 {
                   "name": "asnNumeric",
                   "type": "integer",
-                  "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+                  "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
                 },
                 {
                   "name": "organisation",
@@ -5104,7 +5104,7 @@
                 {
                   "name": "name",
                   "type": "string",
-                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
                 },
                 {
                   "name": "registry",
@@ -5176,12 +5176,12 @@
                 {
                   "name": "asn",
                   "type": "string",
-                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
                 },
                 {
                   "name": "asnNumeric",
                   "type": "integer",
-                  "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+                  "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
                 },
                 {
                   "name": "organisation",
@@ -5191,7 +5191,7 @@
                 {
                   "name": "name",
                   "type": "string",
-                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
                 },
                 {
                   "name": "registry",
@@ -5300,12 +5300,12 @@
                 {
                   "name": "asn",
                   "type": "string",
-                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
                 },
                 {
                   "name": "asnNumeric",
                   "type": "integer",
-                  "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+                  "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
                 },
                 {
                   "name": "organisation",
@@ -5315,7 +5315,7 @@
                 {
                   "name": "name",
                   "type": "string",
-                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
                 },
                 {
                   "name": "registry",
@@ -5387,12 +5387,12 @@
                 {
                   "name": "asn",
                   "type": "string",
-                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
                 },
                 {
                   "name": "asnNumeric",
                   "type": "integer",
-                  "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+                  "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
                 },
                 {
                   "name": "organisation",
@@ -5402,7 +5402,7 @@
                 {
                   "name": "name",
                   "type": "string",
-                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
                 },
                 {
                   "name": "registry",
@@ -5618,12 +5618,12 @@
                 {
                   "name": "asn",
                   "type": "string",
-                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS13335\")."
+                  "description": "The Autonomous System Number in prefixed string format (e.g. \"AS14618\")."
                 },
                 {
                   "name": "asnNumeric",
                   "type": "integer",
-                  "description": "The Autonomous System Number as an unsigned integer (e.g. 13335)."
+                  "description": "The Autonomous System Number as an unsigned integer (e.g. 14618)."
                 },
                 {
                   "name": "organisation",
@@ -5633,7 +5633,7 @@
                 {
                   "name": "name",
                   "type": "string",
-                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"CLOUDFLARENET\")."
+                  "description": "The short handle or network name assigned to the AS by the RIR (e.g. \"EXAMPLE-NET\")."
                 },
                 {
                   "name": "registry",

@@ -13,7 +13,7 @@ public class Ipv6CountTests
         var handler = new RecordingHandler(ClientFactory.Fixture("ipv6-with-confidence"));
         using var client = ClientFactory.Create(handler);
 
-        var geo = await client.IpGeolocation.GetWithConfidenceAreaAsync("2001:db8:4860::8888");
+        var geo = await client.IpGeolocation.GetWithConfidenceAreaAsync("2001:db8::1");
 
         Assert.Equal(ConfidenceTotal, geo.Network?.TotalAddresses);
         Assert.Equal("4835703278458516698824704", geo.Network?.TotalAddresses?.ToString());

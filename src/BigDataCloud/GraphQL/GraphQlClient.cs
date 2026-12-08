@@ -85,25 +85,77 @@ public sealed class GraphQlClient
         }
         catch (JsonException ex)
         {
+            var message = $"BigDataCloud GraphQL returned a non-JSON response from '{schema}' (HTTP {status}).";
+            if (!string.Equals(safeBody, body, StringComparison.Ordinal))
+                message += " [redacted]";
+
+            var kind = status is >= 200 and < 300
+                ? BigDataCloudErrorKind.Server
+                : BigDataCloudException.Classify(status, null);
             throw new BigDataCloudException(
-                BigDataCloudErrorKind.Server,
-                $"BigDataCloud GraphQL returned a non-JSON response from '{schema}' (HTTP {status}).",
+                kind,
+                message,
                 status,
                 safeBody,
                 endpoint: path,
-                inner: ex);
+                inner: _client.RedactJson(ex, body));
         }
 
-        if (doc.ValueKind == JsonValueKind.Object
-            && doc.TryGetProperty("errors", out var errors)
+        var description = TryDescription(doc);
+        var hasErrors = TryProperty(doc, "errors", out var errors)
             && errors.ValueKind == JsonValueKind.Array
-            && errors.GetArrayLength() > 0)
+            && errors.GetArrayLength() > 0;
+        if (status is < 200 or >= 300 || hasErrors)
+            throw GraphQlError(schema, path, status, safeBody, description, hasErrors, errors);
+
+        if (!TryProperty(doc, "data", out var data) || data.ValueKind != JsonValueKind.Object)
         {
-            var messages = new List<string>();
+            throw new BigDataCloudException(
+                BigDataCloudErrorKind.Server,
+                $"The response from '{schema}' had no 'data' object.",
+                status,
+                safeBody,
+                _client.Protect(description),
+                path);
+        }
+
+        return data;
+    }
+
+    /// <summary>
+    /// Returns the named object under <c>data</c>. A missing or non-object field is a server error,
+    /// not a <see cref="KeyNotFoundException"/> or <see cref="InvalidOperationException"/>.
+    /// </summary>
+    internal static JsonElement RequireRoot(JsonElement data, string root)
+    {
+        if (data.ValueKind == JsonValueKind.Object
+            && TryProperty(data, root, out var value)
+            && value.ValueKind == JsonValueKind.Object)
+        {
+            return value;
+        }
+
+        throw new BigDataCloudException(
+            BigDataCloudErrorKind.Server,
+            $"The response did not include a '{root}' object.");
+    }
+
+    private BigDataCloudException GraphQlError(
+        string schema,
+        string path,
+        int status,
+        string? safeBody,
+        string? description,
+        bool hasErrors,
+        JsonElement errors)
+    {
+        var messages = new List<string>();
+        if (hasErrors)
+        {
             foreach (var err in errors.EnumerateArray())
             {
                 if (err.ValueKind == JsonValueKind.Object
-                    && err.TryGetProperty("message", out var message)
+                    && TryProperty(err, "message", out var message)
                     && message.ValueKind == JsonValueKind.String)
                 {
                     var text = message.GetString();
@@ -111,48 +163,44 @@ public sealed class GraphQlClient
                         messages.Add(text);
                 }
             }
-
-            var detail = _client.Protect(messages.Count > 0
-                ? string.Join("; ", messages)
-                : "no error message supplied by the API");
-
-            var description = _client.Protect(TryDescription(doc));
-            var textForKind = messages.Count > 0 ? detail : description;
-            var kind = BigDataCloudException.ClassifyGraphQl(status, textForKind);
-
-            throw new BigDataCloudException(
-                kind,
-                $"GraphQL error on '{schema}': {detail}",
-                status,
-                safeBody,
-                description,
-                path);
         }
 
-        if (doc.ValueKind != JsonValueKind.Object || !doc.TryGetProperty("data", out var data))
+        var detail = hasErrors
+            ? messages.Count > 0 ? string.Join("; ", messages) : "no error message supplied by the API"
+            : description;
+        var safeDetail = _client.Protect(detail);
+        var safeDescription = _client.Protect(description);
+        var textForKind = hasErrors && messages.Count == 0 ? description : detail;
+        var kind = BigDataCloudException.ClassifyGraphQl(status, textForKind);
+        var errorMessage = hasErrors || safeDescription is { Length: > 0 }
+            ? $"GraphQL error on '{schema}': {safeDetail}"
+            : $"BigDataCloud GraphQL returned HTTP {status} from '{schema}'.";
+
+        return new BigDataCloudException(kind, errorMessage, status, safeBody, safeDescription, path);
+    }
+
+    private static bool TryProperty(JsonElement element, string name, out JsonElement value)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
         {
-            var kind = status is >= 200 and < 300
-                ? BigDataCloudErrorKind.Server
-                : BigDataCloudException.Classify(status, TryDescription(doc));
-            throw new BigDataCloudException(
-                kind,
-                $"Unexpected GraphQL response from '{schema}' — no 'data' element.",
-                status,
-                safeBody,
-                endpoint: path);
+            foreach (var property in element.EnumerateObject())
+            {
+                if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    value = property.Value;
+                    return true;
+                }
+            }
         }
 
-        return data;
+        value = default;
+        return false;
     }
 
     private static string? TryDescription(JsonElement doc)
     {
-        if (doc.ValueKind == JsonValueKind.Object
-            && doc.TryGetProperty("description", out var description)
-            && description.ValueKind == JsonValueKind.String)
-        {
+        if (TryProperty(doc, "description", out var description) && description.ValueKind == JsonValueKind.String)
             return description.GetString();
-        }
 
         return null;
     }

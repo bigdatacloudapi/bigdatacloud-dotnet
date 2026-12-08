@@ -28,7 +28,7 @@ public sealed class NetworkEngineeringGraphQlApi
 
         var query = "query ($asn: String, $locale: String) { asnInfoFull(asn: $asn, locale: $locale) { " + builder.Build() + " } }";
         var data = await _client.QueryAsync("network-engineering", query, variables, null, cancellationToken).ConfigureAwait(false);
-        return data.GetProperty("asnInfoFull");
+        return GraphQlClient.RequireRoot(data, "asnInfoFull");
     }
 
     /// <summary>Queries <c>network</c>.</summary>
@@ -52,7 +52,7 @@ public sealed class NetworkEngineeringGraphQlApi
             }
             """;
         var data = await _client.QueryAsync("network-engineering", query, variables, null, cancellationToken).ConfigureAwait(false);
-        return data.GetProperty("network");
+        return GraphQlClient.RequireRoot(data, "network");
     }
 
     /// <summary>Queries <c>inetnum</c>.</summary>
@@ -72,7 +72,7 @@ public sealed class NetworkEngineeringGraphQlApi
             }
             """;
         var data = await _client.QueryAsync("network-engineering", query, variables, null, cancellationToken).ConfigureAwait(false);
-        return data.GetProperty("inetnum");
+        return GraphQlClient.RequireRoot(data, "inetnum");
     }
 
     /// <summary>Queries <c>ipV4</c>, the GraphQL twin of address-space-stats-ipv4.</summary>
@@ -80,7 +80,7 @@ public sealed class NetworkEngineeringGraphQlApi
     {
         const string query = "{ ipV4 { bgpDataTimestamp total announced bogon distribution { name total bogon announced } } }";
         var data = await _client.QueryAsync("network-engineering", query, null, null, cancellationToken).ConfigureAwait(false);
-        return data.GetProperty("ipV4");
+        return GraphQlClient.RequireRoot(data, "ipV4");
     }
 
     /// <summary>Sends a raw query to the Network Engineering schema.</summary>

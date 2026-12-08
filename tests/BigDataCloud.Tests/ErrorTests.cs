@@ -151,35 +151,12 @@ public class ErrorTests
 
         var ex = await Assert.ThrowsAsync<BigDataCloudException>(() => client.IpGeolocation.GetAsync());
 
-        Assert.DoesNotContain(secret, ex.Message);
+        Assert.DoesNotContain(secret, ex.ToString());
         Assert.DoesNotContain(secret, ex.ResponseBody);
         Assert.DoesNotContain(secret, ex.Description);
-        Assert.Contains("supe…", ex.Message);
-    }
-
-    [Fact]
-    public async Task RequestEscapeHatch_StaysUnderDataAndKeepsUnknownFields()
-    {
-        var handler = new RecordingHandler("""{"zzUnknownFutureField":"kept-by-passthrough","ip":"ok"}""");
-        using var client = ClientFactory.Create(handler);
-
-        var json = await client.RequestAsync("/data/ip-geolocation", new Dictionary<string, string?>
-        {
-            ["ip"] = ExampleValues.Ip,
-            ["localityLanguage"] = null,
-        });
-
-        Assert.Equal("kept-by-passthrough", json.GetProperty("zzUnknownFutureField").GetString());
-        var uri = handler.Requests[0].Uri;
-        Assert.NotNull(uri);
-        Assert.Equal("/data/ip-geolocation", uri.AbsolutePath);
-        Assert.Contains("ip=" + ExampleValues.Ip, uri.Query);
-        Assert.DoesNotContain("localityLanguage=", uri.Query);
-        Assert.DoesNotContain("key=", uri.Query);
-        Assert.Equal("test-key", handler.Requests[0].ApiKeyHeader);
-
-        var rejected = await Assert.ThrowsAsync<BigDataCloudException>(() => client.RequestAsync("/elsewhere"));
-        Assert.Equal(BigDataCloudErrorKind.Configuration, rejected.Kind);
+        Assert.DoesNotContain(secret[..4], ex.ToString());
+        Assert.Contains("[redacted]", ex.Message);
+        Assert.Contains("[redacted]", ex.Description);
     }
 
     [Fact]

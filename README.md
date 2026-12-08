@@ -4,7 +4,7 @@ Official .NET client for the [BigDataCloud API](https://www.bigdatacloud.com/): 
 
 [![NuGet](https://img.shields.io/nuget/v/BigDataCloud)](https://www.nuget.org/packages/BigDataCloud/)
 [![CI](https://github.com/bigdatacloudapi/bigdatacloud-dotnet/actions/workflows/ci.yml/badge.svg)](https://github.com/bigdatacloudapi/bigdatacloud-dotnet/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/bigdatacloudapi/bigdatacloud-dotnet/blob/main/LICENSE)
 
 ## Get an API key
 
@@ -20,7 +20,7 @@ export BIGDATACLOUD_API_KEY=your-api-key
 dotnet add package BigDataCloud
 ```
 
-The package targets .NET 10 and runs on .NET 11. .NET 8 and .NET 9 are out of support, so this major version no longer builds for them. Applications that must stay on an older runtime can keep using 1.0.2.
+The package targets .NET 10 and runs on .NET 11. Version 1.x targeted `netstandard2.0`, so 2.0 also drops .NET Framework 4.6.2 through 4.8, which Microsoft still supports, as well as .NET 8 and .NET 9. Applications that must stay on those runtimes can keep using 1.0.2.
 
 ## Quick start
 
@@ -44,7 +44,7 @@ using BigDataCloud;
 var client = new BigDataCloudClient(Environment.GetEnvironmentVariable("BIGDATACLOUD_API_KEY")!);
 ```
 
-In ASP.NET Core, pass an `HttpClient` from `IHttpClientFactory` through `BigDataCloudClientOptions`. `BaseUrl` is not applied to a client you supply: set `BaseAddress` on that client. `Timeout` is applied to each request. `MaxRetries` still comes from the options. The default base URL is `https://api-bdc.net`. Requests use absolute paths such as `/data/ip-geolocation`. A client this SDK creates recycles connections after five minutes so a long-lived instance picks up DNS changes.
+In ASP.NET Core, pass an `HttpClient` from `IHttpClientFactory` through `BigDataCloudClientOptions`. `BaseUrl` is not applied to a client you supply: set `BaseAddress` on that client. That address is required. It must be `https`, or `http` only for `localhost`, `127.0.0.1`, or `::1`, and it must not include a path. The supplied client's primary handler must set `AllowAutoRedirect` to `false`. The SDK cannot read that setting. `Timeout` covers each attempt, including reading the body. `MaxRetries` still comes from the options. The default base URL is `https://api-bdc.net`. Requests use absolute paths such as `/data/ip-geolocation`. A client this SDK creates turns off automatic redirects and recycles connections after five minutes so a long-lived instance picks up DNS changes.
 
 ## Endpoints
 
@@ -137,14 +137,14 @@ Failures throw `BigDataCloudException`. It carries `Kind`, `StatusCode`, `Descri
 
 | Kind | When |
 |---|---|
-| `Configuration` | Missing key, or a parameter rejected before the request |
+| `Configuration` | Missing key, a key that cannot go in a header, a base URL that is not allowed, or a parameter rejected before the request |
 | `InvalidKey` | HTTP 403 with the sentence "access denied or your quota limit has been exceeded" (a missing, invalid, blacklisted, or not-entitled key). The same sentence in a GraphQL error is this kind even when the HTTP status is 500. |
 | `QuotaExceeded` | The description contains both "monthly" and "reached" |
 | `AccessDenied` | Any other HTTP 403 |
 | `NotFound` | HTTP 404 |
-| `InvalidRequest` | Any other 4xx, including 400, 401, and 405 |
-| `Server` | HTTP 500, 502, 503, or 504 after retries, or a response that could not be decoded |
-| `Network` | The connection failed after retries |
+| `InvalidRequest` | Any other 4xx, including 400, 401, 405, and 429 |
+| `Server` | Any HTTP 5xx after retries, an unexpected redirect, or a response that could not be decoded |
+| `Network` | The connection failed or the attempt timed out, after retries |
 
 ```csharp
 using BigDataCloud;
@@ -158,7 +158,7 @@ catch (BigDataCloudException ex)
 }
 ```
 
-GET requests are retried on network errors and on 500, 502, 503, and 504. POST requests, including GraphQL, are not retried. 400, 403, and 404 are not retried.
+GET requests are retried on network errors, timeouts, and any HTTP 5xx. The default is 3 attempts in total. POST requests, including GraphQL, are not retried. 400, 401, 403, 404, and 429 are not retried. A redirect is not followed and is not retried.
 
 ## Fields the SDK does not model yet
 
@@ -171,14 +171,7 @@ var client = BigDataCloudClient.FromEnvironment();
 var geo = await client.IpGeolocation.GetAsync("54.91.86.70");
 if (geo.Extra?.TryGetValue("zzUnknownFutureField", out var extra) == true)
     Console.WriteLine(extra);
-
-var json = await client.RequestAsync("/data/ip-geolocation", new Dictionary<string, string?>
-{
-    ["ip"] = "54.91.86.70",
-});
 ```
-
-`RequestAsync` only accepts paths under `/data/`.
 
 ## GraphQL
 
@@ -199,11 +192,11 @@ var raw = await client.GraphQlAsync(
     new Dictionary<string, object?> { ["ip"] = "54.91.86.70" });
 ```
 
-`isAnycast` is available on the REST hazard report. The GraphQL selections in this package do not request it, because the published GraphQL schema does not include it.
+`isAnycast` is modelled on the REST hazard report. The GraphQL selections do not request it until the published GraphQL schema is confirmed to expose it.
 
 ## Versioning and changelog
 
-This package follows semantic versioning. See [CHANGELOG.md](CHANGELOG.md).
+This package follows semantic versioning. See the [changelog](https://github.com/bigdatacloudapi/bigdatacloud-dotnet/blob/main/CHANGELOG.md).
 
 ## Support and licence
 
@@ -211,12 +204,13 @@ Questions: [support@bigdatacloud.com](mailto:support@bigdatacloud.com).
 
 Documentation: <https://www.bigdatacloud.com/docs>.
 
-Released under the [MIT licence](LICENSE).
+Released under the [MIT licence](https://github.com/bigdatacloudapi/bigdatacloud-dotnet/blob/main/LICENSE).
 
 ## Contributing
 
+`dotnet` must be on `PATH`.
+
 ```bash
-export PATH="$HOME/.dotnet:$PATH"
 dotnet test tests/BigDataCloud.Tests/BigDataCloud.Tests.csproj -c Release --filter "Category!=Live"
 python3 scripts/sdk_coverage_check.py --manifest endpoints.json --src src --src samples --src tests --docs README.md --docs CHANGELOG.md
 dotnet pack src/BigDataCloud/BigDataCloud.csproj -c Release

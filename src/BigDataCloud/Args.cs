@@ -13,13 +13,13 @@ internal static class Args
 
     public static void Latitude(double latitude)
     {
-        if (latitude is < -90 or > 90)
+        if (!double.IsFinite(latitude) || latitude is < -90 or > 90)
             throw BigDataCloudException.Configuration("latitude must be between -90 and 90.");
     }
 
     public static void Longitude(double longitude)
     {
-        if (longitude is < -180 or > 180)
+        if (!double.IsFinite(longitude) || longitude is < -180 or > 180)
             throw BigDataCloudException.Configuration("longitude must be between -180 and 180.");
     }
 
@@ -47,10 +47,10 @@ internal static class Args
             Offset(value, name);
     }
 
-    public static void NonNegative(int? value, string name)
+    public static void AtLeast(int? value, int minimum, string name)
     {
-        if (value is < 0)
-            throw BigDataCloudException.Configuration($"{name} must be zero or greater.");
+        if (value is int number && number < minimum)
+            throw BigDataCloudException.Configuration($"{name} must be {minimum} or greater.");
     }
 
     public static string? Text(string? value) =>
@@ -70,5 +70,5 @@ internal static class Args
     };
 
     public static string Number(double value) =>
-        value.ToString("G17", CultureInfo.InvariantCulture);
+        value.ToString(CultureInfo.InvariantCulture);
 }
