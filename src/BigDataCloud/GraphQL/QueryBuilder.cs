@@ -52,7 +52,11 @@ public sealed class IpDataQueryBuilder
     /// <summary>Include timezone information.</summary>
     public IpDataQueryBuilder Timezone() { _b.AddNested("timezone", new QueryBuilder().Add("ianaTimeId").Add("utcOffset").Add("isDaylightSavingTime").Add("localTime")); return this; }
 
-    /// <summary>Include the hazard and threat report.</summary>
+    /// <summary>
+    /// Include the hazard report.
+    /// <c>isAnycast</c> is modelled on the REST hazard report. It is not requested here,
+    /// because the GraphQL schema shipped with the server clone does not expose it.
+    /// </summary>
     public IpDataQueryBuilder HazardReport() { _b.AddNested("hazardReport", new QueryBuilder().Add("securityThreat").Add("isKnownAsTorServer").Add("isKnownAsVpn").Add("isKnownAsProxy").Add("isSpamhausDrop").Add("hostingLikelihood").Add("isCellular").Add("userRisk { risk description }")); return this; }
 
     /// <summary>Include network information (BGP prefix, carriers).</summary>

@@ -1,4 +1,3 @@
-using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using BigDataCloud.Exceptions;
@@ -6,36 +5,28 @@ using BigDataCloud.Exceptions;
 namespace BigDataCloud.GraphQL;
 
 /// <summary>
-/// Provides access to BigDataCloud GraphQL endpoints — one per API package.
-/// Each package has its own dedicated endpoint; queries cannot cross package boundaries.
+/// GraphQL access for each API package, plus a generic query.
+/// Every request is a POST to <c>/graphql/{schema}</c> with the API key in the <c>x-bdc-key</c> header.
 /// </summary>
-/// <remarks>
-/// For advanced use cases you can also send raw GraphQL queries using
-/// <see cref="IpGeolocationGraphQlApi.QueryRawAsync"/> (and equivalent on other packages).
-/// </remarks>
 public sealed class GraphQlClient
 {
-    private readonly HttpClient _http;
-    private readonly string _apiKey;
+    private readonly BigDataCloudClient _client;
 
-    private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
-
-    /// <summary>GraphQL queries for the IP Geolocation package.</summary>
+    /// <summary>IP Geolocation schema.</summary>
     public IpGeolocationGraphQlApi IpGeolocation { get; }
 
-    /// <summary>GraphQL queries for the Reverse Geocoding package.</summary>
+    /// <summary>Reverse Geocoding schema.</summary>
     public ReverseGeocodingGraphQlApi ReverseGeocoding { get; }
 
-    /// <summary>GraphQL queries for the Phone &amp; Email Verification package.</summary>
+    /// <summary>Phone and email schema.</summary>
     public VerificationGraphQlApi Verification { get; }
 
-    /// <summary>GraphQL queries for the Network Engineering package.</summary>
+    /// <summary>Network Engineering schema.</summary>
     public NetworkEngineeringGraphQlApi NetworkEngineering { get; }
 
-    internal GraphQlClient(HttpClient http, string apiKey)
+    internal GraphQlClient(BigDataCloudClient client)
     {
-        _http = http;
-        _apiKey = apiKey;
+        _client = client;
         IpGeolocation = new IpGeolocationGraphQlApi(this);
         ReverseGeocoding = new ReverseGeocodingGraphQlApi(this);
         Verification = new VerificationGraphQlApi(this);
@@ -43,87 +34,129 @@ public sealed class GraphQlClient
     }
 
     /// <summary>
-    /// Executes a raw GraphQL query string against a package endpoint.
-    /// Use this when the typed builders don't cover your exact field selection needs.
+    /// Sends a GraphQL query. <paramref name="schema"/> is the path segment under <c>/graphql/</c>,
+    /// for example <c>ip-geolocation</c>.
     /// </summary>
-    /// <param name="endpoint">Package endpoint path, e.g. "ip-geolocation".</param>
-    /// <param name="query">GraphQL query string.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The <c>data</c> element of the GraphQL response as a <see cref="JsonElement"/>.</returns>
-    public async Task<JsonElement> QueryRawAsync(
-        string endpoint, string query, CancellationToken cancellationToken = default)
+    public Task<JsonElement> GraphQlAsync(
+        string schema,
+        string query,
+        IReadOnlyDictionary<string, object?>? variables = null,
+        string? operationName = null,
+        CancellationToken cancellationToken = default) =>
+        QueryAsync(schema, query, variables, operationName, cancellationToken);
+
+    /// <summary>Sends a raw query string to a package schema.</summary>
+    public Task<JsonElement> QueryRawAsync(
+        string endpoint,
+        string query,
+        CancellationToken cancellationToken = default) =>
+        QueryAsync(endpoint, query, null, null, cancellationToken);
+
+    internal async Task<JsonElement> QueryAsync(
+        string schema,
+        string query,
+        IReadOnlyDictionary<string, object?>? variables,
+        string? operationName,
+        CancellationToken cancellationToken)
     {
-        var payload = JsonSerializer.Serialize(new { query });
-        var url = $"/graphql/{endpoint}?key={Uri.EscapeDataString(_apiKey)}";
+        if (string.IsNullOrWhiteSpace(schema) || schema.IndexOfAny(['/', '\\', '?', '#', ' ']) >= 0)
+            throw BigDataCloudException.Configuration("GraphQL schema must be a single path segment.");
 
-        using var content = new StringContent(payload, Encoding.UTF8, "application/json");
-        using var response = await _http.PostAsync(url, content, cancellationToken).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(query))
+            throw BigDataCloudException.Configuration("GraphQL query must not be empty.");
 
-        var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        var payload = new Dictionary<string, object?> { ["query"] = query };
+        if (variables is { Count: > 0 })
+            payload["variables"] = variables;
+        if (!string.IsNullOrWhiteSpace(operationName))
+            payload["operationName"] = operationName;
 
+        var json = JsonSerializer.Serialize(payload, JsonDefaults.Requests);
+        var path = "/graphql/" + schema;
+        var (status, body) = await _client.SendAsync(
+                HttpMethod.Post, path, null, json, cancellationToken, throwOnHttpError: false)
+            .ConfigureAwait(false);
+
+        var safeBody = _client.Protect(body);
         JsonElement doc;
         try
         {
-            doc = JsonSerializer.Deserialize<JsonElement>(body, _jsonOptions);
+            doc = JsonSerializer.Deserialize<JsonElement>(body, JsonDefaults.Options);
         }
         catch (JsonException ex)
         {
-            // Non-JSON body (gateway HTML error page, truncated response, etc.)
             throw new BigDataCloudException(
-                (int)response.StatusCode,
-                $"BigDataCloud GraphQL returned a non-JSON response from '{endpoint}' " +
-                $"(HTTP {(int)response.StatusCode}).",
-                ex);
+                status >= 500 ? BigDataCloudErrorKind.Server : BigDataCloudErrorKind.InvalidRequest,
+                $"BigDataCloud GraphQL returned a non-JSON response from '{schema}' (HTTP {status}).",
+                status,
+                safeBody,
+                endpoint: path,
+                inner: ex);
         }
 
-        // GraphQL-level errors. Note: the API returns these with HTTP 400 as well as 200,
-        // so the errors array must be checked before the status code.
-        if (doc.ValueKind == JsonValueKind.Object &&
-            doc.TryGetProperty("errors", out var errors) &&
-            errors.ValueKind == JsonValueKind.Array &&
-            errors.GetArrayLength() > 0)
+        if (doc.ValueKind == JsonValueKind.Object
+            && doc.TryGetProperty("errors", out var errors)
+            && errors.ValueKind == JsonValueKind.Array
+            && errors.GetArrayLength() > 0)
         {
             var messages = new List<string>();
             foreach (var err in errors.EnumerateArray())
             {
-                if (err.ValueKind == JsonValueKind.Object &&
-                    err.TryGetProperty("message", out var m) &&
-                    m.ValueKind == JsonValueKind.String)
+                if (err.ValueKind == JsonValueKind.Object
+                    && err.TryGetProperty("message", out var message)
+                    && message.ValueKind == JsonValueKind.String)
                 {
-                    messages.Add(m.GetString()!);
+                    var text = message.GetString();
+                    if (!string.IsNullOrEmpty(text))
+                        messages.Add(text);
                 }
             }
 
-            var detail = messages.Count > 0
+            var detail = _client.Protect(messages.Count > 0
                 ? string.Join("; ", messages)
-                : "no error message supplied by the API";
+                : "no error message supplied by the API");
+
+            var description = _client.Protect(TryDescription(doc));
+            var kind = status == 403
+                ? BigDataCloudException.ClassifyDenied(description ?? detail)
+                : status switch
+                {
+                    404 => BigDataCloudErrorKind.NotFound,
+                    >= 500 => BigDataCloudErrorKind.Server,
+                    _ => BigDataCloudErrorKind.InvalidRequest,
+                };
 
             throw new BigDataCloudException(
-                (int)response.StatusCode,
-                $"GraphQL error on '{endpoint}': {detail}",
-                body);
-        }
-
-        // No GraphQL errors array, but the transport still failed.
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new BigDataCloudException(
-                (int)response.StatusCode,
-                $"BigDataCloud GraphQL error {(int)response.StatusCode} on '{endpoint}'.",
-                body);
+                kind,
+                $"GraphQL error on '{schema}': {detail}",
+                status,
+                safeBody,
+                description,
+                path);
         }
 
         if (doc.ValueKind != JsonValueKind.Object || !doc.TryGetProperty("data", out var data))
+        {
             throw new BigDataCloudException(
-                (int)response.StatusCode,
-                $"Unexpected GraphQL response from '{endpoint}' — no 'data' element.",
-                body);
+                BigDataCloudException.Classify(status, TryDescription(doc)),
+                $"Unexpected GraphQL response from '{schema}' — no 'data' element.",
+                status,
+                safeBody,
+                endpoint: path);
+        }
 
         return data;
     }
 
-    /// <summary>Deserialises a <see cref="JsonElement"/> to the specified type.</summary>
-    internal static T Deserialise<T>(JsonElement element) =>
-        JsonSerializer.Deserialize<T>(element.GetRawText(), _jsonOptions)
-        ?? throw new InvalidOperationException("Null GraphQL response.");
+    private static string? TryDescription(JsonElement doc)
+    {
+        if (doc.ValueKind == JsonValueKind.Object
+            && doc.TryGetProperty("description", out var description)
+            && description.ValueKind == JsonValueKind.String)
+        {
+            return description.GetString();
+        }
+
+        return null;
+    }
 }

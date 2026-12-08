@@ -1,57 +1,140 @@
+using System.Text.RegularExpressions;
+
 namespace BigDataCloud.Exceptions;
 
 /// <summary>
-/// Exception thrown when the BigDataCloud API returns an error response.
+/// Why a BigDataCloud call failed. The names are stable.
+/// </summary>
+public enum BigDataCloudErrorKind
+{
+    /// <summary>No API key, or an argument rejected before a request was sent.</summary>
+    Configuration,
+
+    /// <summary>HTTP 403 and the description indicates a missing, invalid, or unauthorised key.</summary>
+    InvalidKey,
+
+    /// <summary>HTTP 403 and the description indicates the quota or limit was exceeded.</summary>
+    QuotaExceeded,
+
+    /// <summary>HTTP 403 whose description matches neither an invalid key nor a quota limit.</summary>
+    AccessDenied,
+
+    /// <summary>HTTP 404.</summary>
+    NotFound,
+
+    /// <summary>HTTP 400 or 405, including an IP address the API rejects, or a response that could not be decoded.</summary>
+    InvalidRequest,
+
+    /// <summary>HTTP 5xx after retries.</summary>
+    Server,
+
+    /// <summary>The connection failed or timed out.</summary>
+    Network,
+}
+
+/// <summary>
+/// Exception thrown when the client rejects a call or the BigDataCloud API returns an error.
+/// The API key is never included in <see cref="Exception.Message"/> or <see cref="ResponseBody"/>.
 /// </summary>
 public class BigDataCloudException : Exception
 {
-    /// <summary>HTTP status code returned by the API.</summary>
-    public int StatusCode { get; }
+    private static readonly Regex QuotaPattern = new(
+        "quota|limit|exceed",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-    /// <summary>Raw error response body from the API.</summary>
+    private static readonly Regex KeyPattern = new(
+        "key|unauthori|access denied",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    /// <summary>Stable classification of this failure.</summary>
+    public BigDataCloudErrorKind Kind { get; }
+
+    /// <summary>HTTP status code, when the failure came from an HTTP response.</summary>
+    public int? StatusCode { get; }
+
+    /// <summary>Raw error body, with the API key removed if it was present.</summary>
     public string? ResponseBody { get; }
 
-    /// <summary>
-    /// The <c>description</c> field from the API error response, when present.
-    /// BigDataCloud REST errors are shaped <c>{"status":403,"description":"..."}</c> —
-    /// this surfaces the human-readable reason without needing to parse
-    /// <see cref="ResponseBody"/> yourself.
-    /// </summary>
-    /// <example>
-    /// <code>
-    /// catch (BigDataCloudException ex) when (ex.StatusCode == 403)
-    /// {
-    ///     // "access denied or your quota limit has been exceeded"
-    ///     Console.WriteLine(ex.ApiDescription);
-    /// }
-    /// </code>
-    /// </example>
-    public string? ApiDescription { get; }
+    /// <summary>The <c>description</c> field from a JSON error body, when the API sent one.</summary>
+    public string? Description { get; }
 
-    /// <summary>Initialises a new instance of the <see cref="BigDataCloudException"/> class.</summary>
-    /// <param name="statusCode">HTTP status code returned by the API.</param>
-    /// <param name="message">Error message describing what went wrong.</param>
-    /// <param name="responseBody">Raw response body from the API, if available.</param>
-    /// <param name="apiDescription">Parsed <c>description</c> field from the API error payload.</param>
+    /// <summary>Same value as <see cref="Description"/>. Kept so existing callers keep compiling.</summary>
+    public string? ApiDescription => Description;
+
+    /// <summary>Request path, for example <c>/data/ip-geolocation</c>.</summary>
+    public string? Endpoint { get; }
+
+    /// <summary>Creates an exception with an explicit kind.</summary>
+    public BigDataCloudException(
+        BigDataCloudErrorKind kind,
+        string message,
+        int? statusCode = null,
+        string? responseBody = null,
+        string? description = null,
+        string? endpoint = null,
+        Exception? inner = null)
+        : base(message, inner)
+    {
+        Kind = kind;
+        StatusCode = statusCode;
+        ResponseBody = responseBody;
+        Description = description;
+        Endpoint = endpoint;
+    }
+
+    /// <summary>Creates an exception from an HTTP status. The kind is derived from the status and description.</summary>
     public BigDataCloudException(
         int statusCode,
         string message,
         string? responseBody = null,
         string? apiDescription = null)
-        : base(message)
+        : this(Classify(statusCode, apiDescription), message, statusCode, responseBody, apiDescription)
     {
-        StatusCode = statusCode;
-        ResponseBody = responseBody;
-        ApiDescription = apiDescription;
     }
 
-    /// <summary>Initialises a new instance with an inner exception.</summary>
-    /// <param name="statusCode">HTTP status code returned by the API.</param>
-    /// <param name="message">Error message describing what went wrong.</param>
-    /// <param name="innerException">The underlying exception that caused this error.</param>
+    /// <summary>Creates an exception with an inner exception. The kind follows the status code.</summary>
     public BigDataCloudException(int statusCode, string message, Exception innerException)
-        : base(message, innerException)
+        : this(Classify(statusCode, null), message, statusCode, inner: innerException)
     {
-        StatusCode = statusCode;
+    }
+
+    /// <summary>A failure detected before any request is sent.</summary>
+    public static BigDataCloudException Configuration(string message) =>
+        new(BigDataCloudErrorKind.Configuration, message);
+
+    /// <summary>A connection failure or timeout.</summary>
+    public static BigDataCloudException Network(string endpoint, Exception inner) =>
+        new(
+            BigDataCloudErrorKind.Network,
+            $"Network error calling '{endpoint}'.",
+            endpoint: endpoint,
+            inner: inner);
+
+    /// <summary>
+    /// Classifies an HTTP status. 403 uses the description: quota wording wins over key wording,
+    /// because the documented 403 sentence mentions both.
+    /// </summary>
+    public static BigDataCloudErrorKind Classify(int statusCode, string? description) => statusCode switch
+    {
+        404 => BigDataCloudErrorKind.NotFound,
+        400 or 405 => BigDataCloudErrorKind.InvalidRequest,
+        >= 500 => BigDataCloudErrorKind.Server,
+        403 => ClassifyDenied(description),
+        _ => BigDataCloudErrorKind.InvalidRequest,
+    };
+
+    /// <summary>Classifies a 403 description. Quota is tested first, then key wording, then access denied.</summary>
+    public static BigDataCloudErrorKind ClassifyDenied(string? description)
+    {
+        if (string.IsNullOrEmpty(description))
+            return BigDataCloudErrorKind.AccessDenied;
+
+        if (QuotaPattern.IsMatch(description))
+            return BigDataCloudErrorKind.QuotaExceeded;
+
+        if (KeyPattern.IsMatch(description))
+            return BigDataCloudErrorKind.InvalidKey;
+
+        return BigDataCloudErrorKind.AccessDenied;
     }
 }

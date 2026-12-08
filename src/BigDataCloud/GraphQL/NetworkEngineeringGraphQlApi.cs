@@ -2,78 +2,88 @@ using System.Text.Json;
 
 namespace BigDataCloud.GraphQL;
 
-/// <summary>
-/// Typed GraphQL queries for the Network Engineering package.
-/// </summary>
+/// <summary>Typed GraphQL queries for the Network Engineering schema.</summary>
 public sealed class NetworkEngineeringGraphQlApi
 {
     private readonly GraphQlClient _client;
     internal NetworkEngineeringGraphQlApi(GraphQlClient client) => _client = client;
 
-    /// <summary>
-    /// Queries the <c>asnInfoFull</c> field — full ASN information including peers, prefixes, and service area.
-    /// </summary>
-    /// <param name="asn">ASN in numeric or prefixed format (e.g. "AS13335" or "13335").</param>
-    /// <param name="configure">Fluent builder to select response fields.</param>
-    /// <param name="locale">Language for localised names.</param>
-    /// <param name="cancellationToken">Token to cancel the request.</param>
+    /// <summary>Queries <c>asnInfoFull</c>.</summary>
     public async Task<JsonElement> AsnInfoFullAsync(
         string asn,
         Action<AsnInfoFullQueryBuilder>? configure = null,
-        string locale = "en",
+        string? locale = null,
         CancellationToken cancellationToken = default)
     {
+        Args.Required(asn, nameof(asn));
         var builder = new AsnInfoFullQueryBuilder();
-        if (configure == null)
+        if (configure is null)
             builder.BasicInfo().ReceivingFrom().TransitTo();
         else
             configure(builder);
 
-        var query = $"{{ asnInfoFull(asn: \"{asn}\", locale: \"{locale}\") {{ {builder.Build()} }} }}";
-        var data = await _client.QueryRawAsync("network-engineering", query, cancellationToken).ConfigureAwait(false);
+        var variables = new Dictionary<string, object?> { ["asn"] = asn };
+        if (locale is not null)
+            variables["locale"] = locale;
+
+        var query = "query ($asn: String, $locale: String) { asnInfoFull(asn: $asn, locale: $locale) { " + builder.Build() + " } }";
+        var data = await _client.QueryAsync("network-engineering", query, variables, null, cancellationToken).ConfigureAwait(false);
         return data.GetProperty("asnInfoFull");
     }
 
-    /// <summary>
-    /// Queries the <c>network</c> field — network information for an IP address.
-    /// </summary>
-    /// <param name="ipAddress">IPv4 or IPv6 address.</param>
-    /// <param name="locale">Language for localised names.</param>
-    /// <param name="cancellationToken">Token to cancel the request.</param>
+    /// <summary>Queries <c>network</c>.</summary>
     public async Task<JsonElement> NetworkByIpAsync(
-        string ipAddress, string locale = "en", CancellationToken cancellationToken = default)
+        string? ipAddress = null,
+        string? locale = null,
+        CancellationToken cancellationToken = default)
     {
-        var query = $"{{ network(ip: \"{ipAddress}\", locale: \"{locale}\") {{ bgpPrefix {{ cidrString firstIp {{ ipString }} lastIp {{ ipString }} }} registryStatus isBogon carriers {{ asn organisation registeredCountry }} }} }}";
-        var data = await _client.QueryRawAsync("network-engineering", query, cancellationToken).ConfigureAwait(false);
+        var variables = new Dictionary<string, object?>();
+        if (ipAddress is not null)
+            variables["ip"] = ipAddress;
+        if (locale is not null)
+            variables["locale"] = locale;
+
+        const string query = """
+            query ($ip: String, $locale: String) {
+              network(ip: $ip, locale: $locale) {
+                bgpPrefix { cidrString firstIp { ipString } lastIp { ipString } }
+                registryStatus isBogon carriers { asn organisation registeredCountry }
+              }
+            }
+            """;
+        var data = await _client.QueryAsync("network-engineering", query, variables, null, cancellationToken).ConfigureAwait(false);
         return data.GetProperty("network");
     }
 
-    /// <summary>
-    /// Queries the <c>inetnum</c> field — RIR registration details for an IP address.
-    /// </summary>
-    /// <param name="ipAddress">IPv4 or IPv6 address.</param>
-    /// <param name="cancellationToken">Token to cancel the request.</param>
+    /// <summary>Queries <c>inetnum</c>.</summary>
     public async Task<JsonElement> InetnumAsync(
-        string ipAddress, CancellationToken cancellationToken = default)
+        string? ipAddress = null,
+        CancellationToken cancellationToken = default)
     {
-        var query = $"{{ inetnum(ip: \"{ipAddress}\") {{ registry countryCode organisation description firstIp {{ ipString }} lastIp {{ ipString }} }} }}";
-        var data = await _client.QueryRawAsync("network-engineering", query, cancellationToken).ConfigureAwait(false);
+        var variables = new Dictionary<string, object?>();
+        if (ipAddress is not null)
+            variables["ip"] = ipAddress;
+
+        const string query = """
+            query ($ip: String) {
+              inetnum(ip: $ip) {
+                registry countryCode organisation description firstIp { ipString } lastIp { ipString }
+              }
+            }
+            """;
+        var data = await _client.QueryAsync("network-engineering", query, variables, null, cancellationToken).ConfigureAwait(false);
         return data.GetProperty("inetnum");
     }
 
-    /// <summary>
-    /// Queries the <c>ipV4</c> field — global IPv4 address space statistics.
-    /// </summary>
+    /// <summary>Queries <c>ipV4</c>, the GraphQL twin of address-space-stats-ipv4.</summary>
     public async Task<JsonElement> IPv4AddressSpaceAsync(CancellationToken cancellationToken = default)
     {
-        var query = "{ ipV4 { bgpDataTimestamp total announced bogon distribution { name total bogon announced } } }";
-        var data = await _client.QueryRawAsync("network-engineering", query, cancellationToken).ConfigureAwait(false);
+        const string query = "{ ipV4 { bgpDataTimestamp total announced bogon distribution { name total bogon announced } } }";
+        var data = await _client.QueryAsync("network-engineering", query, null, null, cancellationToken).ConfigureAwait(false);
         return data.GetProperty("ipV4");
     }
 
-    /// <summary>
-    /// Sends a raw GraphQL query string to the Network Engineering endpoint.
-    /// </summary>
+    /// <summary>Sends a raw query to the Network Engineering schema.</summary>
     public Task<JsonElement> QueryRawAsync(string query, CancellationToken cancellationToken = default) =>
         _client.QueryRawAsync("network-engineering", query, cancellationToken);
 }

@@ -2,47 +2,59 @@ using System.Text.Json;
 
 namespace BigDataCloud.GraphQL;
 
-/// <summary>
-/// Typed GraphQL queries for the Phone &amp; Email Verification package.
-/// </summary>
+/// <summary>Typed GraphQL queries for the phone and email schema.</summary>
 public sealed class VerificationGraphQlApi
 {
     private readonly GraphQlClient _client;
     internal VerificationGraphQlApi(GraphQlClient client) => _client = client;
 
-    /// <summary>
-    /// Queries the <c>emailVerification</c> field — verifies an email address.
-    /// </summary>
-    /// <param name="emailAddress">Email address to verify.</param>
-    /// <param name="cancellationToken">Token to cancel the request.</param>
+    /// <summary>Queries <c>emailVerification</c>.</summary>
     public async Task<JsonElement> EmailVerificationAsync(
-        string emailAddress, CancellationToken cancellationToken = default)
+        string emailAddress,
+        CancellationToken cancellationToken = default)
     {
-        var escaped = emailAddress.Replace("\"", "\\\"");
-        var query = $"{{ emailVerification(email: \"{escaped}\") {{ inputData isValid isSyntaxValid isMailServerDefined isKnownSpammerDomain isDisposable }} }}";
-        var data = await _client.QueryRawAsync("phone-email", query, cancellationToken).ConfigureAwait(false);
+        Args.Required(emailAddress, nameof(emailAddress));
+        var variables = new Dictionary<string, object?> { ["email"] = emailAddress };
+        const string query = """
+            query ($email: String) {
+              emailVerification(email: $email) {
+                inputData isValid isSyntaxValid isMailServerDefined isKnownSpammerDomain isDisposable
+              }
+            }
+            """;
+        var data = await _client.QueryAsync("phone-email", query, variables, null, cancellationToken).ConfigureAwait(false);
         return data.GetProperty("emailVerification");
     }
 
-    /// <summary>
-    /// Queries the <c>phoneNumber</c> field — validates and formats a phone number.
-    /// </summary>
-    /// <param name="phoneNumber">Phone number to validate (E.164 format recommended).</param>
-    /// <param name="countryCode">ISO 3166-1 Alpha-2 country code hint (e.g. "AU"). Optional.</param>
-    /// <param name="cancellationToken">Token to cancel the request.</param>
+    /// <summary>Queries <c>phoneNumber</c>. <paramref name="ip"/> and <paramref name="locale"/> are omitted unless set.</summary>
     public async Task<JsonElement> PhoneNumberAsync(
-        string phoneNumber, string? countryCode = null, CancellationToken cancellationToken = default)
+        string phoneNumber,
+        string? countryCode = null,
+        string? ip = null,
+        string? locale = null,
+        CancellationToken cancellationToken = default)
     {
-        var escaped = phoneNumber.Replace("\"", "\\\"");
-        var countryArg = countryCode != null ? $", countryCode: \"{countryCode}\"" : "";
-        var query = $"{{ phoneNumber(number: \"{escaped}\"{countryArg}) {{ isValid e164Format internationalFormat nationalFormat lineType country {{ isoAlpha2 name callingCode }} }} }}";
-        var data = await _client.QueryRawAsync("phone-email", query, cancellationToken).ConfigureAwait(false);
+        Args.Required(phoneNumber, nameof(phoneNumber));
+        var variables = new Dictionary<string, object?> { ["number"] = phoneNumber };
+        if (countryCode is not null)
+            variables["countryCode"] = countryCode;
+        if (ip is not null)
+            variables["ip"] = ip;
+        if (locale is not null)
+            variables["locale"] = locale;
+
+        const string query = """
+            query ($number: String!, $ip: String, $countryCode: String, $locale: String) {
+              phoneNumber(number: $number, ip: $ip, countryCode: $countryCode, locale: $locale) {
+                isValid e164Format internationalFormat nationalFormat lineType country { isoAlpha2 name callingCode }
+              }
+            }
+            """;
+        var data = await _client.QueryAsync("phone-email", query, variables, null, cancellationToken).ConfigureAwait(false);
         return data.GetProperty("phoneNumber");
     }
 
-    /// <summary>
-    /// Sends a raw GraphQL query string to the Phone &amp; Email endpoint.
-    /// </summary>
+    /// <summary>Sends a raw query to the phone and email schema.</summary>
     public Task<JsonElement> QueryRawAsync(string query, CancellationToken cancellationToken = default) =>
         _client.QueryRawAsync("phone-email", query, cancellationToken);
 }
