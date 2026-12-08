@@ -34,7 +34,7 @@ public sealed class RegressionTests
     {
         // 1.0.1 called .FirstOrDefault().GetProperty(...) on an empty array →
         // InvalidOperationException on a default JsonElement.
-        const string body = """{"errors":[],"data":{"ipData":{"ip":"1.1.1.1"}}}""";
+        var body = """{"errors":[],"data":{"ipData":{"ip":"54.91.86.70"}}}""";
         using var client = ClientWith(body);
 
         var data = await client.GraphQL.QueryRawAsync("ip-geolocation", "{ ipData { ip } }");
@@ -91,7 +91,7 @@ public sealed class RegressionTests
         using var client = ClientWith(body, HttpStatusCode.Forbidden);
 
         var ex = await Assert.ThrowsAsync<BigDataCloudException>(
-            () => client.IpGeolocation.GetAsync("1.1.1.1"));
+            () => client.IpGeolocation.GetAsync(ExampleValues.Ip));
 
         Assert.Equal(403, ex.StatusCode);
         // 1.0.1 read the body from an already-opened stream → could come back empty.
@@ -106,7 +106,7 @@ public sealed class RegressionTests
         using var client = ClientWith("{ this is not valid json ", HttpStatusCode.OK);
 
         var ex = await Assert.ThrowsAsync<BigDataCloudException>(
-            () => client.IpGeolocation.GetAsync("1.1.1.1"));
+            () => client.IpGeolocation.GetAsync(ExampleValues.Ip));
 
         Assert.Contains("deserialise", ex.Message);
         Assert.IsType<JsonException>(ex.InnerException);
@@ -118,7 +118,7 @@ public sealed class RegressionTests
         using var client = ClientWith("<html>500</html>", HttpStatusCode.InternalServerError);
 
         var ex = await Assert.ThrowsAsync<BigDataCloudException>(
-            () => client.IpGeolocation.GetAsync("1.1.1.1"));
+            () => client.IpGeolocation.GetAsync(ExampleValues.Ip));
 
         Assert.Equal(500, ex.StatusCode);
         Assert.Null(ex.ApiDescription);
@@ -184,12 +184,11 @@ public sealed class RegressionTests
     [Fact]
     public async Task UserAgentHeader_IsSentOnRequests()
     {
-        var handler = new CapturingHandler("""{"ip":"1.1.1.1"}""");
-        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api-bdc.net/data/") };
-        using var client = new BigDataCloudClient("test-key", http);
-        http.DefaultRequestHeaders.Add("User-Agent", BigDataCloudClient.UserAgent);
+        var handler = new CapturingHandler($$"""{"ip":"{{ExampleValues.Ip}}"}""");
+        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api-bdc.net/") };
+        using var client = new BigDataCloudClient("test-key", new BigDataCloudClientOptions { HttpClient = http, MaxRetries = 0 });
 
-        await client.IpGeolocation.GetAsync("1.1.1.1");
+        await client.IpGeolocation.GetAsync(ExampleValues.Ip);
 
         Assert.NotNull(handler.LastRequest);
         Assert.Contains("bigdatacloud-dotnet/",
@@ -205,7 +204,7 @@ public sealed class RegressionTests
         using var client = new BigDataCloudClient(secret, http);
 
         var ex = await Assert.ThrowsAsync<BigDataCloudException>(
-            () => client.IpGeolocation.GetAsync("1.1.1.1"));
+            () => client.IpGeolocation.GetAsync(ExampleValues.Ip));
 
         Assert.DoesNotContain(secret, ex.Message);
         Assert.DoesNotContain(secret, ex.ResponseBody ?? "");
@@ -219,8 +218,12 @@ public sealed class RegressionTests
     private static BigDataCloudClient ClientWith(string body, HttpStatusCode status = HttpStatusCode.OK)
     {
         var handler = new CapturingHandler(body, status);
-        var http = new HttpClient(handler) { BaseAddress = new Uri("https://api-bdc.net/data/") };
-        return new BigDataCloudClient("test-key", http);
+        var http = new HttpClient(handler) { BaseAddress = new Uri("https://api-bdc.net/") };
+        return new BigDataCloudClient("test-key", new BigDataCloudClientOptions
+        {
+            HttpClient = http,
+            MaxRetries = 0,
+        });
     }
 }
 
