@@ -1,90 +1,49 @@
-// BigDataCloud — GraphQL Sample
-// Run: dotnet run
-// Requires: BIGDATACLOUD_API_KEY environment variable
-//
-// BigDataCloud is the only IP geolocation provider offering a GraphQL interface.
-// Each API package has its own dedicated GraphQL endpoint.
-// Use the typed query builders to select exactly the fields you need —
-// the API returns only what you ask for, keeping responses small and fast.
-
 using BigDataCloud;
 
 var client = BigDataCloudClient.FromEnvironment();
 
-// ── 1. IP Geolocation — select only what you need ────────────────────────────
-Console.WriteLine("=== IP Geolocation GraphQL ===");
-var ipData = await client.GraphQL.IpGeolocation.IpDataAsync("1.1.1.1", q => q
+var ipData = await client.GraphQL.IpGeolocation.IpDataAsync(ExampleValues.Ip, q => q
     .Locality()
-    .Confidence()
     .Country(c => c.FlagEmoji()));
+Console.WriteLine(ipData.GetProperty("locality").GetProperty("city").GetString());
 
-Console.WriteLine($"City:       {ipData.GetProperty("locality").GetProperty("city").GetString()}");
-Console.WriteLine($"Country:    {ipData.GetProperty("locality").GetProperty("principalSubdivision").GetString()}, {ipData.GetProperty("country").GetProperty("name").GetString()} {ipData.GetProperty("country").GetProperty("countryFlagEmoji").GetString()}");
-Console.WriteLine($"Confidence: {ipData.GetProperty("confidence").GetProperty("description").GetString()}");
+var country = await client.GraphQL.IpGeolocation.CountryInfoAsync(ExampleValues.CountryCode);
+Console.WriteLine(country.GetProperty("name").GetString());
 
-// ── 2. IP Geolocation — full data ────────────────────────────────────────────
-Console.WriteLine("\n=== IP Geolocation — Full ===");
-var fullData = await client.GraphQL.IpGeolocation.IpDataAsync("185.220.101.1", q => q
+var agent = await client.GraphQL.IpGeolocation.UserAgentAsync("Mozilla/5.0");
+Console.WriteLine(agent.GetProperty("device").GetString());
+
+var asn = await client.GraphQL.IpGeolocation.AsnInfoAsync(ExampleValues.Asn);
+Console.WriteLine(asn.GetProperty("organisation").GetString());
+
+var zone = await client.GraphQL.IpGeolocation.TimezoneInfoAsync(ExampleValues.TimeZoneId);
+Console.WriteLine(zone.GetProperty("ianaTimeId").GetString());
+
+var place = await client.GraphQL.ReverseGeocoding.LocationDataAsync(ExampleValues.Latitude, ExampleValues.Longitude, q => q
     .Locality()
-    .Country()
-    .HazardReport()
-    .Timezone());
+    .Country());
+Console.WriteLine(place.GetProperty("locality").GetProperty("city").GetString());
 
-var hazard = fullData.GetProperty("hazardReport");
-Console.WriteLine($"City:     {fullData.GetProperty("locality").GetProperty("city").GetString()}, {fullData.GetProperty("country").GetProperty("name").GetString()}");
-Console.WriteLine($"Threat:   {hazard.GetProperty("securityThreat").GetString()}");
-Console.WriteLine($"Is Tor:   {hazard.GetProperty("isKnownAsTorServer").GetBoolean()}");
-Console.WriteLine($"Timezone: {fullData.GetProperty("timezone").GetProperty("ianaTimeId").GetString()}");
+var email = await client.GraphQL.Verification.EmailVerificationAsync(ExampleValues.Email);
+Console.WriteLine(email.GetProperty("isValid"));
 
-// ── 3. Reverse Geocoding ─────────────────────────────────────────────────────
-Console.WriteLine("\n=== Reverse Geocoding GraphQL ===");
-var location = await client.GraphQL.ReverseGeocoding.LocationDataAsync(-33.8688, 151.2093, q => q
-    .Locality(l => l.IsoSubdivision())
-    .Country(c => c.FlagEmoji().Currency())
-    .Timezone());
+var phone = await client.GraphQL.Verification.PhoneNumberAsync(ExampleValues.Phone, ExampleValues.PhoneCountryCode, ExampleValues.Ip);
+Console.WriteLine(phone.GetProperty("isValid"));
 
-Console.WriteLine($"City:     {location.GetProperty("locality").GetProperty("city").GetString()}");
-Console.WriteLine($"Country:  {location.GetProperty("country").GetProperty("name").GetString()} {location.GetProperty("country").GetProperty("countryFlagEmoji").GetString()}");
-Console.WriteLine($"Currency: {location.GetProperty("country").GetProperty("currency").GetProperty("code").GetString()}");
-Console.WriteLine($"Timezone: {location.GetProperty("timezone").GetProperty("ianaTimeId").GetString()}");
+var full = await client.GraphQL.NetworkEngineering.AsnInfoFullAsync(ExampleValues.Asn, q => q.BasicInfo());
+Console.WriteLine(full.GetProperty("asn").GetString());
 
-// ── 4. Email Verification ────────────────────────────────────────────────────
-Console.WriteLine("\n=== Email Verification GraphQL ===");
-var email = await client.GraphQL.Verification.EmailVerificationAsync("user@bigdatacloud.com");
-Console.WriteLine($"Valid:      {email.GetProperty("isValid").GetBoolean()}");
-Console.WriteLine($"Mail Server:{email.GetProperty("isMailServerDefined").GetBoolean()}");
-Console.WriteLine($"Disposable: {email.GetProperty("isDisposable").GetBoolean()}");
+var network = await client.GraphQL.NetworkEngineering.NetworkByIpAsync(ExampleValues.Ip);
+Console.WriteLine(network.ValueKind);
 
-// ── 5. Phone Number ──────────────────────────────────────────────────────────
-Console.WriteLine("\n=== Phone Number GraphQL ===");
-var phone = await client.GraphQL.Verification.PhoneNumberAsync("+61412345678");
-Console.WriteLine($"Valid:     {phone.GetProperty("isValid").GetBoolean()}");
-Console.WriteLine($"E.164:     {phone.GetProperty("e164Format").GetString()}");
-Console.WriteLine($"Line Type: {phone.GetProperty("lineType").GetString()}");
-Console.WriteLine($"Country:   {phone.GetProperty("country").GetProperty("name").GetString()}");
+var inetnum = await client.GraphQL.NetworkEngineering.InetnumAsync(ExampleValues.Ip);
+Console.WriteLine(inetnum.ValueKind);
 
-// ── 6. ASN Info (Network Engineering) ────────────────────────────────────────
-Console.WriteLine("\n=== ASN Info GraphQL ===");
-var asn = await client.GraphQL.NetworkEngineering.AsnInfoFullAsync("AS13335", q => q
-    .BasicInfo()
-    .ReceivingFrom());
+var space = await client.GraphQL.NetworkEngineering.IPv4AddressSpaceAsync();
+Console.WriteLine(space.ValueKind);
 
-Console.WriteLine($"ASN:          {asn.GetProperty("asn").GetString()}");
-Console.WriteLine($"Organisation: {asn.GetProperty("organisation").GetString()}");
-Console.WriteLine($"IPv4 Addresses: {asn.GetProperty("totalIpv4Addresses").GetInt64():N0}");
-Console.WriteLine($"Rank:         {asn.GetProperty("rankText").GetString()}");
-Console.WriteLine($"Upstream peers: {asn.GetProperty("totalReceivingFrom").GetInt32()}");
-
-// ── 7. Raw query (escape hatch) ───────────────────────────────────────────────
-Console.WriteLine("\n=== Raw GraphQL Query ===");
-// For cases where the typed builders don't cover your exact needs,
-// you can send a raw query string directly:
-var raw = await client.GraphQL.IpGeolocation.QueryRawAsync(@"
-{
-    ipData(ip: ""8.8.8.8"") {
-        locality { city }
-        country { isoAlpha2 name }
-    }
-}");
-Console.WriteLine($"City:    {raw.GetProperty("ipData").GetProperty("locality").GetProperty("city").GetString()}");
-Console.WriteLine($"Country: {raw.GetProperty("ipData").GetProperty("country").GetProperty("name").GetString()}");
+var raw = await client.GraphQlAsync(
+    "ip-geolocation",
+    "query ($ip: String) { ipData(ip: $ip) { ipAddress { ipString } } }",
+    new Dictionary<string, object?> { ["ip"] = ExampleValues.Ip });
+Console.WriteLine(raw.GetProperty("ipData").GetProperty("ipAddress").GetProperty("ipString").GetString());

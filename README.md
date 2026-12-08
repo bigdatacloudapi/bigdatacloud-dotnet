@@ -1,213 +1,227 @@
 # BigDataCloud .NET SDK
 
-[![NuGet](https://img.shields.io/nuget/v/BigDataCloud)](https://www.nuget.org/packages/BigDataCloud)
-[![NuGet Downloads](https://img.shields.io/nuget/dt/BigDataCloud)](https://www.nuget.org/packages/BigDataCloud)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+Official .NET client for the [BigDataCloud API](https://www.bigdatacloud.com/): IP geolocation, network engineering, phone and email verification, and reverse geocoding. There is also a typed GraphQL client for the four public schemas.
 
-Official .NET SDK for [BigDataCloud](https://www.bigdatacloud.com) APIs. Strongly-typed client for IP Geolocation, Reverse Geocoding, Phone & Email Verification, Network Engineering — plus a GraphQL interface for all packages.
+[![NuGet](https://img.shields.io/nuget/v/BigDataCloud)](https://www.nuget.org/packages/BigDataCloud/)
+[![CI](https://github.com/bigdatacloudapi/bigdatacloud-dotnet/actions/workflows/ci.yml/badge.svg)](https://github.com/bigdatacloudapi/bigdatacloud-dotnet/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> **Published package:** this SDK is distributed on **NuGet.org** as [`BigDataCloud`](https://www.nuget.org/packages/BigDataCloud). The GitHub sidebar may show “Packages: 0” because NuGet.org packages are external to GitHub Packages.
+## Get an API key
 
-## Installation
-
-```shell
-dotnet add package BigDataCloud --version 1.0.2
-```
-
-## API Key
-
-Get a free API key at [bigdatacloud.com/login](https://www.bigdatacloud.com/login). No credit card required.
-
-Store your key in the `BIGDATACLOUD_API_KEY` environment variable — one place, used everywhere:
+Create a key in the [BigDataCloud dashboard](https://www.bigdatacloud.com/login). Set it in the environment. Do not put it in source code.
 
 ```bash
-# Local development
-dotnet user-secrets set "BIGDATACLOUD_API_KEY" "your-key-here"
-
-# Or as an environment variable
-export BIGDATACLOUD_API_KEY=your-key-here   # macOS/Linux
-set BIGDATACLOUD_API_KEY=your-key-here      # Windows
+export BIGDATACLOUD_API_KEY=your-api-key
 ```
 
-## Quick Start
+## Install
+
+```bash
+dotnet add package BigDataCloud
+```
+
+The package targets .NET 10 and runs on .NET 11. .NET 8 and .NET 9 are out of support, so this major version no longer builds for them. Applications that must stay on an older runtime can keep using 1.0.2.
+
+## Quick start
 
 ```csharp
 using BigDataCloud;
 
-// Reads BIGDATACLOUD_API_KEY from environment — single source of truth
 var client = BigDataCloudClient.FromEnvironment();
-
-// Or pass the key directly
-// var client = new BigDataCloudClient("your-key-here");
-
-// IP Geolocation
-var geo = await client.IpGeolocation.GetAsync("1.1.1.1");
-Console.WriteLine($"{geo.Location?.City}, {geo.Country?.Name}");
-
-// Full geolocation with hazard report
-var full = await client.IpGeolocation.GetFullAsync("1.1.1.1");
-Console.WriteLine($"Security: {full.SecurityThreat}");
-Console.WriteLine($"Is Tor:   {full.HazardReport?.IsKnownAsTorServer}");
-
-// Reverse Geocoding
-var place = await client.ReverseGeocoding.ReverseGeocodeAsync(-33.87, 151.21);
-Console.WriteLine($"{place.City}, {place.PrincipalSubdivision}, {place.CountryName}");
-
-// Phone Validation
-var phone = await client.Verification.ValidatePhoneAsync("+61412345678", "AU");
-Console.WriteLine($"Valid: {phone.IsValid}, Type: {phone.LineType}");
-
-// Email Verification
-var email = await client.Verification.VerifyEmailAsync("user@example.com");
-Console.WriteLine($"Valid: {email.IsValid}, Disposable: {email.IsDisposable}");
+var geo = await client.IpGeolocation.GetAsync("54.91.86.70");
+Console.WriteLine($"{geo.Country?.Name} — {geo.Location?.City}");
 ```
 
-## GraphQL
+`FromEnvironment()` reads `BIGDATACLOUD_API_KEY`. Omit `ip` and the API uses the caller's address. That is the right call from a server. It is not the visitor's address when your server calls the API on their behalf.
 
-BigDataCloud is the only IP geolocation provider offering a GraphQL interface. Use the typed query builders to select exactly the fields you need — the API returns only what you ask for, keeping responses minimal and fast.
+## Authentication
+
+The client sends the key in the `x-bdc-key` header on every request. It is never added to the URL. The keyed API is for servers. Do not put the key in a browser or a mobile app. Those apps should use a keyless client-side library. See [Client-side libraries](https://www.bigdatacloud.com/docs/sdks) (JavaScript, React, Vue, React Native, Flutter, Swift, and Kotlin).
 
 ```csharp
-// Select only city, country flag, and confidence — nothing else is transferred
-var result = await client.GraphQL.IpGeolocation.IpDataAsync("1.1.1.1", q => q
-    .Locality()
-    .Country(c => c.FlagEmoji())
-    .Confidence());
+using BigDataCloud;
 
-Console.WriteLine(result.GetProperty("locality").GetProperty("city").GetString());
-// → Sydney
-
-// Reverse geocoding — city + timezone in one call
-var location = await client.GraphQL.ReverseGeocoding.LocationDataAsync(-33.87, 151.21, q => q
-    .Locality()
-    .Country()
-    .Timezone());
-
-// Phone & Email Verification
-var emailResult = await client.GraphQL.Verification.EmailVerificationAsync("user@example.com");
-var phoneResult = await client.GraphQL.Verification.PhoneNumberAsync("+61412345678");
-
-// Network Engineering — ASN with upstream providers
-var asn = await client.GraphQL.NetworkEngineering.AsnInfoFullAsync("AS13335", q => q
-    .BasicInfo()
-    .ReceivingFrom());
+var client = new BigDataCloudClient(Environment.GetEnvironmentVariable("BIGDATACLOUD_API_KEY")!);
 ```
 
-For full control, send raw GraphQL queries directly:
+In ASP.NET Core, pass an `HttpClient` from `IHttpClientFactory` through `BigDataCloudClientOptions`. Set `Timeout` and `MaxRetries` on that options object. The default base URL is `https://api-bdc.net`. Requests use absolute paths such as `/data/ip-geolocation`.
+
+## Endpoints
+
+Optional parameters are left off the request unless you set them. The server then applies its own defaults. Two paging calls always send `batchSize` (default 10, maximum 50) and `offset` (default 0): `GetReceivingFromAsync` and `GetTransitToAsync`.
+
+`GetAsnInfoExtendedAsync` still works and calls the same endpoint as `GetAsnInfoFullAsync`. It is obsolete.
+
+| Group | Method | Endpoint | Docs |
+|---|---|---|---|
+| ipGeolocation | `GetAsnInfoAsync` | `/data/asn-info` | [docs](https://www.bigdatacloud.com/docs/ip-geolocation/asn-short-info-api) |
+| ipGeolocation | `GetCountryByIpAsync` | `/data/country-by-ip` | [docs](https://www.bigdatacloud.com/docs/ip-geolocation/country-by-ip-address-api) |
+| ipGeolocation | `GetCountryInfoAsync` | `/data/country-info` | [docs](https://www.bigdatacloud.com/docs/ip-geolocation/country-info-api) |
+| ipGeolocation | `GetHazardReportAsync` | `/data/hazard-report` | [docs](https://www.bigdatacloud.com/docs/ip-geolocation/hazard-report-api) |
+| ipGeolocation | `GetAsync` | `/data/ip-geolocation` | [docs](https://www.bigdatacloud.com/docs/ip-geolocation/ip-address-geolocation-api) |
+| ipGeolocation | `GetFullAsync` | `/data/ip-geolocation-full` | [docs](https://www.bigdatacloud.com/docs/ip-geolocation/ip-address-geolocation-with-confidence-area-and-hazard-report-api) |
+| ipGeolocation | `GetWithConfidenceAreaAsync` | `/data/ip-geolocation-with-confidence` | [docs](https://www.bigdatacloud.com/docs/ip-geolocation/ip-address-geolocation-with-confidence-area-api) |
+| ipGeolocation | `GetNetworkByIpAsync` | `/data/network-by-ip` | [docs](https://www.bigdatacloud.com/docs/ip-geolocation/network-by-ip-address-api) |
+| ipGeolocation | `GetTimezoneByIpAsync` | `/data/timezone-by-ip` | [docs](https://www.bigdatacloud.com/docs/ip-geolocation/timezone-by-ip-address-api) |
+| ipGeolocation | `GetTimezoneByIanaIdAsync` | `/data/timezone-info` | [docs](https://www.bigdatacloud.com/docs/ip-geolocation/timezone-info-api) |
+| ipGeolocation | `ParseUserAgentAsync` | `/data/user-agent-info` | [docs](https://www.bigdatacloud.com/docs/ip-geolocation/user-agent-parser-api) |
+| ipGeolocation | `GetUserRiskAsync` | `/data/user-risk` | [docs](https://www.bigdatacloud.com/docs/ip-geolocation/user-risk-api) |
+| networkEngineering | `GetAsnInfoFullAsync` | `/data/asn-info-full` | [docs](https://www.bigdatacloud.com/docs/network-engineering/asn-info-extended-api) |
+| networkEngineering | `GetReceivingFromAsync` | `/data/asn-info-receiving-from` | [docs](https://www.bigdatacloud.com/docs/network-engineering/asn-info-receiving-from) |
+| networkEngineering | `GetTransitToAsync` | `/data/asn-info-transit-to` | [docs](https://www.bigdatacloud.com/docs/network-engineering/asn-info-transit-to) |
+| networkEngineering | `GetAsnRankListAsync` | `/data/asn-rank-list` | [docs](https://www.bigdatacloud.com/docs/network-engineering/asn-rank-list) |
+| networkEngineering | `GetBgpPrefixesAsync` | `/data/prefixes-list` | [docs](https://www.bigdatacloud.com/docs/network-engineering/bgp-active-prefixes-api) |
+| networkEngineering | `GetAddressSpaceStatsIpv4Async` | `/data/address-space-stats-ipv4` | [docs](https://www.bigdatacloud.com/docs/network-engineering/ipv4-address-space-monitoring-api) |
+| networkEngineering | `GetNetworksByCidrAsync` | `/data/network-by-cidr` | [docs](https://www.bigdatacloud.com/docs/network-engineering/networks-by-cidr-api) |
+| networkEngineering | `GetTorExitNodesAsync` | `/data/tor-exit-nodes-list` | [docs](https://www.bigdatacloud.com/docs/network-engineering/tor-exit-nodes-geolocated-api) |
+| verification | `VerifyEmailAsync` | `/data/email-verify` | [docs](https://www.bigdatacloud.com/docs/phone-email-verification/email-verify-api) |
+| verification | `ValidatePhoneAsync` | `/data/phone-number-validate` | [docs](https://www.bigdatacloud.com/docs/phone-email-verification/phone-number-validation-api) |
+| verification | `ValidatePhoneByIpAsync` | `/data/phone-number-validate-by-ip` | [docs](https://www.bigdatacloud.com/docs/phone-email-verification/phone-number-validation-by-ip-address-api) |
+| reverseGeocoding | `ReverseGeocodeAsync` | `/data/reverse-geocode` | [docs](https://www.bigdatacloud.com/docs/reverse-geocoding/reverse-geocode-to-city-api) |
+| reverseGeocoding | `ReverseGeocodeWithTimezoneAsync` | `/data/reverse-geocode-with-timezone` | [docs](https://www.bigdatacloud.com/docs/reverse-geocoding/reverse-geocode-with-timezone) |
+| reverseGeocoding | `GetTimezoneByLocationAsync` | `/data/timezone-by-location` | [docs](https://www.bigdatacloud.com/docs/reverse-geocoding/timezone-by-location-api) |
+
+Call them on the matching group, for example `client.NetworkEngineering.GetAddressSpaceStatsIpv4Async()`.
+
+## Common recipes
+
+### Confidence area
 
 ```csharp
-var data = await client.GraphQL.IpGeolocation.QueryRawAsync(@"
+using BigDataCloud;
+
+var client = BigDataCloudClient.FromEnvironment();
+var geo = await client.IpGeolocation.GetWithConfidenceAreaAsync("54.91.86.70");
+foreach (var polygon in ConfidenceAreaHelper.SplitIntoPolygons(geo.ConfidenceArea))
 {
-    ipData(ip: ""1.1.1.1"") {
-        locality { city postcode }
-        country { name callingCode }
-        confidence { description }
-    }
-}");
+    var ring = polygon.Select(p => $"{p.Latitude},{p.Longitude}");
+    Console.WriteLine(string.Join(" ", ring));
+}
 ```
 
-Each API package has its own dedicated GraphQL endpoint — `IpGeolocation`, `ReverseGeocoding`, `Verification`, and `NetworkEngineering`.
-
-## Available APIs
-
-### REST
-
-| Client | Key Methods |
-|--------|-------------|
-| `client.IpGeolocation` | `GetAsync`, `GetWithConfidenceAreaAsync`, `GetFullAsync`, `GetCountryAsync` |
-| `client.ReverseGeocoding` | `ReverseGeocodeAsync`, `ReverseGeocodeToCityAsync`, `ReverseGeocodeWithTimezoneAsync` |
-| `client.Verification` | `ValidatePhoneAsync`, `ValidatePhoneByIpAsync`, `VerifyEmailAsync` |
-| `client.NetworkEngineering` | `GetAsnInfoAsync`, `GetAsnInfoShortAsync`, `GetReceivingFromAsync`, `GetTransitToAsync`, `GetPrefixesAsync`, `GetNetworkByCidrAsync`, `GetNetworkByIpAsync`, `GetAsnRankListAsync`, `GetTorExitNodesAsync`, `GetCountryInfoAsync`, `GetCountryByIpAsync`, `GetHazardReportAsync`, `GetUserRiskAsync`, `GetAllCountriesAsync` |
-| `client.Timezone` | `GetByIanaIdAsync`, `GetByLocationAsync`, `GetByIpAsync` |
-| `client.UserAgent` | `ParseAsync` |
-
-### GraphQL
-
-| Client | Key Methods |
-|--------|-------------|
-| `client.GraphQL.IpGeolocation` | `IpDataAsync`, `CountryInfoAsync`, `UserAgentAsync`, `TimezoneInfoAsync`, `QueryRawAsync` |
-| `client.GraphQL.ReverseGeocoding` | `LocationDataAsync`, `QueryRawAsync` |
-| `client.GraphQL.Verification` | `EmailVerificationAsync`, `PhoneNumberAsync`, `QueryRawAsync` |
-| `client.GraphQL.NetworkEngineering` | `AsnInfoFullAsync`, `NetworkByIpAsync`, `InetnumAsync`, `IPv4AddressSpaceAsync`, `QueryRawAsync` |
-
-## Dependency Injection (.NET)
+### Paging through upstream networks
 
 ```csharp
-// Program.cs — register with IHttpClientFactory
-builder.Services.AddHttpClient<BigDataCloudClient>((http, sp) =>
+using BigDataCloud;
+
+var client = BigDataCloudClient.FromEnvironment();
+var page = await client.NetworkEngineering.GetReceivingFromAsync("AS14618", batchSize: 10, offset: 0);
+Console.WriteLine($"{page.ReceivingFrom?.Count} of {page.TotalReceivingFrom}");
+```
+
+### Hazard report
+
+```csharp
+using BigDataCloud;
+
+var client = BigDataCloudClient.FromEnvironment();
+var report = await client.IpGeolocation.GetHazardReportAsync("54.91.86.70");
+Console.WriteLine($"Tor: {report.IsKnownAsTorServer}; anycast: {report.IsAnycast}");
+```
+
+`isAnycast` is part of the REST hazard report. A null value means the API did not send the field.
+
+### Reverse geocode
+
+```csharp
+using BigDataCloud;
+
+var client = BigDataCloudClient.FromEnvironment();
+var place = await client.ReverseGeocoding.ReverseGeocodeAsync(-34.93129, 138.59669);
+Console.WriteLine($"{place.City}, {place.CountryName}");
+```
+
+## Errors
+
+Failures throw `BigDataCloudException`. It carries `Kind`, `StatusCode`, `Description`, `Endpoint`, and `ResponseBody`. The API key is redacted in the message and in the stored body.
+
+| Kind | When |
+|---|---|
+| `Configuration` | Missing key, or a parameter rejected before the request |
+| `InvalidKey` | HTTP 403 and the body says the key is invalid or unauthorised |
+| `QuotaExceeded` | HTTP 403 and the body says the quota or limit was exceeded |
+| `AccessDenied` | HTTP 403 for any other reason |
+| `NotFound` | HTTP 404 |
+| `InvalidRequest` | Any other 4xx, including 400 and 405 |
+| `Server` | HTTP 500, 502, 503, or 504 after retries |
+| `Network` | The connection failed after retries |
+
+```csharp
+using BigDataCloud;
+using BigDataCloud.Exceptions;
+
+var client = BigDataCloudClient.FromEnvironment();
+try { await client.IpGeolocation.GetAsync("54.91.86.70"); }
+catch (BigDataCloudException ex)
 {
-    http.BaseAddress = new Uri("https://api-bdc.net/data/");
-    return new BigDataCloudClient(
-        Environment.GetEnvironmentVariable("BIGDATACLOUD_API_KEY")!, http);
+    Console.WriteLine($"{ex.Kind} {ex.StatusCode}: {ex.Description}");
+}
+```
+
+GET requests are retried on network errors and on 500, 502, 503, and 504. POST requests, including GraphQL, are not retried. 400, 403, and 404 are not retried.
+
+## Fields the SDK does not model yet
+
+Each root response has `Raw`, the full JSON payload. Every object also has `Extra`, which holds properties this version does not declare. A new field from the API is kept. It is not discarded.
+
+```csharp
+using BigDataCloud;
+
+var client = BigDataCloudClient.FromEnvironment();
+var geo = await client.IpGeolocation.GetAsync("54.91.86.70");
+if (geo.Extra?.TryGetValue("zzUnknownFutureField", out var extra) == true)
+    Console.WriteLine(extra);
+
+var json = await client.RequestAsync("/data/ip-geolocation", new Dictionary<string, string?>
+{
+    ["ip"] = "54.91.86.70",
 });
 ```
 
-## Error Handling
+`RequestAsync` only accepts paths under `/data/`.
 
-All API failures throw `BigDataCloudException` — including GraphQL errors and
-malformed responses, so you never have to catch `JsonException` or
-`KeyNotFoundException` yourself.
+## GraphQL
+
+The same client exposes the four public schemas. Variables go in the JSON body. The key still goes in `x-bdc-key`.
 
 ```csharp
-using BigDataCloud.Exceptions;
+using BigDataCloud;
 
-try
-{
-    var geo = await client.IpGeolocation.GetAsync("1.1.1.1");
-}
-catch (BigDataCloudException ex)
-{
-    Console.WriteLine($"API error {ex.StatusCode}: {ex.Message}");
+var client = BigDataCloudClient.FromEnvironment();
+var data = await client.GraphQL.IpGeolocation.IpDataAsync("54.91.86.70", q => q
+    .Locality()
+    .Country(c => c.FlagEmoji()));
+Console.WriteLine(data.GetProperty("locality").GetProperty("city").GetString());
 
-    // The API's own explanation, e.g.
-    // "access denied or your quota limit has been exceeded"
-    Console.WriteLine(ex.ApiDescription);
-
-    // Full raw error payload when you need it
-    Console.WriteLine(ex.ResponseBody);
-}
+var raw = await client.GraphQlAsync(
+    "ip-geolocation",
+    "query ($ip: String) { ipData(ip: $ip) { ipAddress { ipString } } }",
+    new Dictionary<string, object?> { ["ip"] = "54.91.86.70" });
 ```
 
-Common status codes:
+`isAnycast` is available on the REST hazard report. The GraphQL selections in this package do not request it, because the published GraphQL schema does not include it.
 
-| Code | Meaning |
-|------|---------|
-| `400` | Bad request — check required parameters for the endpoint |
-| `403` | Invalid API key, or quota/plan limit exceeded |
-| `429` | Rate limit exceeded — back off and retry |
+## Versioning and changelog
 
-Your API key is never included in exception messages or response bodies.
+This package follows semantic versioning. See [CHANGELOG.md](CHANGELOG.md).
 
-## Samples
+## Support and licence
 
-The `samples/` directory contains a runnable console project for each API package:
+Questions: [support@bigdatacloud.com](mailto:support@bigdatacloud.com).
 
-```
-samples/
-├── IpGeolocation/       — all IP Geolocation REST endpoints
-├── ReverseGeocoding/    — all Reverse Geocoding endpoints
-├── Verification/        — Phone & Email Verification
-├── NetworkEngineering/  — ASN, prefixes, CIDR, Tor nodes, rank list
-└── GraphQL/             — GraphQL typed builders and raw queries
-```
+Documentation: <https://www.bigdatacloud.com/docs>.
 
-Run any sample (requires `BIGDATACLOUD_API_KEY` to be set):
+Released under the [MIT licence](LICENSE).
 
-```shell
-cd samples/IpGeolocation
-dotnet run
+## Contributing
+
+```bash
+export PATH="$HOME/.dotnet:$PATH"
+dotnet test tests/BigDataCloud.Tests/BigDataCloud.Tests.csproj -c Release --filter "Category!=Live"
+python3 scripts/sdk_coverage_check.py --manifest endpoints.json --src src --src samples --src tests --docs README.md --docs CHANGELOG.md
+dotnet pack src/BigDataCloud/BigDataCloud.csproj -c Release
 ```
 
-## Compatibility
+Live tests call the real API and are skipped unless `BIGDATACLOUD_API_KEY` is set. CI runs them only on a schedule, a manual dispatch, or a push to `main`. It never runs them on a pull request.
 
-- .NET Standard 2.0 — compatible with .NET Framework 4.6.1+, .NET Core 2.0+, .NET 5+
-- No external dependencies beyond `System.Text.Json`
-
-## License
-
-MIT — see [LICENSE](LICENSE).
-
-## Links
-
-- [BigDataCloud API Docs](https://www.bigdatacloud.com/docs)
-- [All SDKs & Libraries](https://www.bigdatacloud.com/docs/sdks)
-- [GitHub](https://github.com/bigdatacloudapi/bigdatacloud-dotnet)
+Publishing is a separate workflow. It runs when a `v*` tag is pushed, and the publish job is gated on the GitHub `release` environment and the `NUGET_API_KEY` secret. Do not run that publish from a pull request.
