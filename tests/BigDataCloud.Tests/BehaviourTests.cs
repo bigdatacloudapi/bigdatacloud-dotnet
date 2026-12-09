@@ -133,6 +133,51 @@ public class BehaviourTests
     }
 
     [Fact]
+    public async Task OwnedClient_ClosedConnection_OpensFourSocketsPerAttempt()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        using var stop = new CancellationTokenSource();
+        var connections = 0;
+        var serve = Task.Run(async () =>
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                using var tcp = await listener.AcceptTcpClientAsync(stop.Token);
+                Interlocked.Increment(ref connections);
+                tcp.Close();
+            }
+        });
+
+        using var client = new BigDataCloudClient("test-key", new BigDataCloudClientOptions
+        {
+            BaseUrl = $"http://127.0.0.1:{port}",
+            Timeout = TimeSpan.FromSeconds(5),
+        });
+        client.RetryBaseDelay = TimeSpan.Zero;
+
+        try
+        {
+            var ex = await Assert.ThrowsAsync<BigDataCloudException>(() => client.IpGeolocation.GetAsync());
+
+            Assert.Equal(BigDataCloudErrorKind.Network, ex.Kind);
+            Assert.Equal(12, connections);
+        }
+        finally
+        {
+            stop.Cancel();
+            try
+            {
+                await serve.WaitAsync(TimeSpan.FromSeconds(2));
+            }
+            catch (Exception)
+            {
+            }
+        }
+    }
+
+    [Fact]
     public async Task OwnedClient_StalledBody_TimesOutAsNetwork()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);

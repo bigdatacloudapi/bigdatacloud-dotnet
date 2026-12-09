@@ -160,6 +160,8 @@ catch (BigDataCloudException ex)
 
 GET requests are retried on network errors, timeouts, and any HTTP 5xx. The default is 3 attempts in total. POST requests, including GraphQL, are not retried. 400, 401, 403, 404, and 429 are not retried. A redirect is not followed and is not retried.
 
+Each of those attempts is one call through `HttpClient`. The `SocketsHttpHandler` this SDK creates can open more connections inside that call. When the server closes the connection before sending a response, the handler retries the same request up to 3 further times. That limit is the private `MaxConnectionFailureRetries` constant in `HttpConnectionPool`; `SocketsHttpHandler` has no public property that changes it. A default call that keeps hitting a closed connection therefore opens 12 connections: 3 SDK attempts, and 4 connections on each (the first try plus 3 handler retries). A caller-supplied `HttpClient` uses the caller's handler, so this extra count applies only to the client this SDK creates.
+
 ## Fields the SDK does not model yet
 
 Each root response has `Raw`, the full JSON payload. Every object also has `Extra`, which holds properties this version does not declare. A new field from the API is kept. It is not discarded.

@@ -36,6 +36,8 @@ public sealed class BigDataCloudClientOptions
     /// How many times to retry an idempotent GET after a network error, a timeout, or any HTTP 5xx.
     /// Defaults to 2, so the default is 3 attempts in total. POST requests, including GraphQL, are not retried.
     /// HTTP 429 and other 4xx responses are not retried. Redirects are not retried.
+    /// Each attempt is one <see cref="System.Net.Http.HttpClient"/> call. The handler this SDK creates may open
+    /// further connections inside that call when the server closes the connection before a response.
     /// </summary>
     public int MaxRetries { get; set; } = 2;
 

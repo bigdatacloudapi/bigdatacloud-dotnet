@@ -30,7 +30,7 @@ The format is based on Keep a Changelog, and this project uses semantic versioni
 ### Changed
 
 - The API key is read from `BIGDATACLOUD_API_KEY` and sent in the `x-bdc-key` header. It is no longer placed in the query string.
-- GET requests are retried on network errors, timeouts, and any HTTP 5xx. The default is 3 attempts in total (the first attempt plus 2 retries). POST requests, including GraphQL, are not retried. HTTP 429 and other 4xx responses are not retried.
+- GET requests are retried on network errors, timeouts, and any HTTP 5xx. The default is 3 attempts in total (the first attempt plus 2 retries). POST requests, including GraphQL, are not retried. HTTP 429 and other 4xx responses are not retried. The handler this SDK creates may open up to 4 connections inside each attempt when the server closes the connection before a response, so one failed call can open 12 connections.
 - `GetAsnInfoFullAsync` is the name for the full ASN call. `batchSize` and `offset` on the two required paging calls default to 10 and 0.
 - `ValidatePhoneAsync` requires `countryCode`, matching the API.
 - Booleans and numbers stay null when the API omits them.
