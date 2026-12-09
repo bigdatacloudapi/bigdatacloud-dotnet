@@ -27,11 +27,11 @@ public static class ExampleValues
     /// <summary>Example email address.</summary>
     public const string Email = "support@bigdatacloud.com";
 
-    /// <summary>Example phone number, paired with <see cref="PhoneCountryCode"/>.</summary>
-    public const string Phone = "201+867-5309";
+    /// <summary>Example phone number in international form, paired with <see cref="PhoneCountryCode"/>.</summary>
+    public const string Phone = "+61491570006";
 
     /// <summary>Country code for <see cref="Phone"/>.</summary>
-    public const string PhoneCountryCode = "us";
+    public const string PhoneCountryCode = "au";
 
     /// <summary>Example ISO country code.</summary>
     public const string CountryCode = "au";

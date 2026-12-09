@@ -37,6 +37,7 @@ The format is based on Keep a Changelog, and this project uses semantic versioni
 - Address counts (`totalAddresses`, `totalAnnounced`, and `size`) are arbitrary-precision integers, so an IPv6 value larger than 64 bits is kept exactly.
 - HTTP 403 classification follows the API text. A description that contains both "monthly" and "reached" is `QuotaExceeded`. The generic "access denied or your quota limit has been exceeded" sentence is `InvalidKey`. Any other 403 is `AccessDenied`. The same sentences apply to a GraphQL error message whatever the HTTP status is. A response that cannot be decoded is `Server`.
 - Example IP addresses in the documentation and samples are `54.91.86.70`.
+- The example phone number is `+61491570006` with country code `au`. The same number is used for validation by IP.
 - GraphQL calls send variables in the JSON body and the same `x-bdc-key` header. `isAnycast` is not requested in GraphQL selections until the schema is confirmed to expose it.
 - The client does not follow redirects. Any HTTP 3xx is a Server error ("unexpected redirect") and is not retried. The base URL must be https, except http on localhost, 127.0.0.1, or ::1.
 
