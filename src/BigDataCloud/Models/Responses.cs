@@ -52,9 +52,13 @@ public class Currency : ApiModel
     [JsonPropertyName("code")]
     public string? Code { get; set; }
 
-    /// <summary>English name of the currency.</summary>
+    /// <summary>English name of the currency on REST, where the field is <c>name</c>.</summary>
     [JsonPropertyName("name")]
     public string? Name { get; set; }
+
+    /// <summary>English name of the currency on GraphQL, where the field is <c>isoName</c>.</summary>
+    [JsonPropertyName("isoName")]
+    public string? IsoName { get; set; }
 
     /// <summary>ISO 4217 minor units (decimal exponent).</summary>
     [JsonPropertyName("minorUnits")]

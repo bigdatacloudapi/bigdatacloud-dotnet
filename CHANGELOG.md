@@ -39,6 +39,7 @@ The format is based on Keep a Changelog, and this project uses semantic versioni
 - Example IP addresses in the documentation and samples are `54.91.86.70`.
 - The example phone number is `+61491570006` with country code `au`. The same number is used for validation by IP.
 - GraphQL calls send variables in the JSON body and the same `x-bdc-key` header. `isAnycast` is not requested in GraphQL selections until the schema is confirmed to expose it.
+- GraphQL `countryInfo` selects `currency { code isoName numericCode minorUnits }`. The GraphQL currency type has no `name` field. REST currency responses still use `name`, and `Currency.IsoName` reads the GraphQL field.
 - The client does not follow redirects. Any HTTP 3xx is a Server error ("unexpected redirect") and is not retried. The base URL must be https, except http on localhost, 127.0.0.1, or ::1.
 
 ### Deprecated

@@ -158,8 +158,16 @@ public sealed class CountryQueryBuilder
     /// <summary>Include World Bank classification.</summary>
     public CountryQueryBuilder WorldBank() { _b.AddNested("wbRegion", new QueryBuilder().Add("value")).AddNested("wbIncomeLevel", new QueryBuilder().Add("value")); return this; }
 
-    /// <summary>Include currency information.</summary>
-    public CountryQueryBuilder Currency() { _b.AddNested("currency", new QueryBuilder().Add("code")); return this; }
+    /// <summary>
+    /// Include currency information. GraphQL fields are <c>code</c>, <c>isoName</c>, <c>numericCode</c>, and <c>minorUnits</c>.
+    /// </summary>
+    public CountryQueryBuilder Currency()
+    {
+        _b.AddNested(
+            "currency",
+            new QueryBuilder().Add("code").Add("isoName").Add("numericCode").Add("minorUnits"));
+        return this;
+    }
 
     /// <summary>Include flag emoji.</summary>
     public CountryQueryBuilder FlagEmoji() { _b.Add("countryFlagEmoji"); return this; }

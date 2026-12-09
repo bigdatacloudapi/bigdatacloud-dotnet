@@ -49,7 +49,7 @@ public sealed class IpGeolocationGraphQlApi
         const string query = """
             query ($code: String!, $locale: String) {
               countryInfo(code: $code, locale: $locale) {
-                isoAlpha2 name isoName callingCode currency { code name } wbRegion { value } wbIncomeLevel { value }
+                isoAlpha2 name isoName callingCode currency { code isoName numericCode minorUnits } wbRegion { value } wbIncomeLevel { value }
               }
             }
             """;

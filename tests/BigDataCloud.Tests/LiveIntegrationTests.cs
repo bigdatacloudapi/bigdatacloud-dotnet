@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Xunit;
 
 namespace BigDataCloud.Tests;
@@ -47,5 +48,23 @@ public sealed class LiveIntegrationTests
 
         var country = await client.IpGeolocation.GetCountryInfoAsync(ExampleValues.CountryCode);
         Assert.False(string.IsNullOrWhiteSpace(country.Name));
+    }
+
+    [SkippableFact]
+    public async Task Live_GraphQl_CountryInfo()
+    {
+        Skip.IfNot(HasKey);
+        using var client = BigDataCloudClient.FromEnvironment();
+
+        var country = await client.GraphQL.IpGeolocation.CountryInfoAsync(ExampleValues.CountryCode);
+
+        Assert.Equal("AU", country.GetProperty("isoAlpha2").GetString(), StringComparer.OrdinalIgnoreCase);
+        Assert.False(string.IsNullOrWhiteSpace(country.GetProperty("name").GetString()));
+        var currency = country.GetProperty("currency");
+        Assert.False(string.IsNullOrWhiteSpace(currency.GetProperty("code").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(currency.GetProperty("isoName").GetString()));
+        Assert.True(currency.TryGetProperty("numericCode", out _));
+        Assert.True(currency.TryGetProperty("minorUnits", out _));
+        Assert.False(currency.TryGetProperty("name", out _));
     }
 }
