@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 20 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build and test (${{ matrix.tfm }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tfm: [net10.0, net11.0]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Restore
+        run: dotnet restore BigDataCloud.slnx
+      - name: Format
+        run: dotnet format BigDataCloud.slnx --verify-no-changes --no-restore
+      - name: Build
+        run: dotnet build BigDataCloud.slnx -c Release --no-restore
+      - name: Test
+        run: dotnet test tests/BigDataCloud.Tests/BigDataCloud.Tests.csproj -c Release -f ${{ matrix.tfm }} --no-build --filter "Category!=Live"
+      - name: Coverage check
+        run: python3 scripts/sdk_coverage_check.py --manifest endpoints.json --src src --src samples --src tests --docs README.md --docs CHANGELOG.md
+
+  live:
+    name: live API
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Live tests
+        env:
+          BIGDATACLOUD_API_KEY: ${{ secrets.BIGDATACLOUD_API_KEY }}
+        run: dotnet test tests/BigDataCloud.Tests/BigDataCloud.Tests.csproj -c Release -f net10.0 --filter "Category=Live"

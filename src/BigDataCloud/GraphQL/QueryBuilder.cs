@@ -52,8 +52,36 @@ public sealed class IpDataQueryBuilder
     /// <summary>Include timezone information.</summary>
     public IpDataQueryBuilder Timezone() { _b.AddNested("timezone", new QueryBuilder().Add("ianaTimeId").Add("utcOffset").Add("isDaylightSavingTime").Add("localTime")); return this; }
 
-    /// <summary>Include the hazard and threat report.</summary>
-    public IpDataQueryBuilder HazardReport() { _b.AddNested("hazardReport", new QueryBuilder().Add("securityThreat").Add("isKnownAsTorServer").Add("isKnownAsVpn").Add("isKnownAsProxy").Add("isSpamhausDrop").Add("hostingLikelihood").Add("isCellular").Add("userRisk { risk description }")); return this; }
+    /// <summary>
+    /// Include the hazard report.
+    /// <c>isAnycast</c> is modelled on the REST hazard report and is not requested over GraphQL until the GraphQL schema is confirmed to expose it.
+    /// </summary>
+    public IpDataQueryBuilder HazardReport()
+    {
+        _b.AddNested(
+            "hazardReport",
+            new QueryBuilder()
+                .Add("securityThreat")
+                .Add("isKnownAsTorServer")
+                .Add("isKnownAsVpn")
+                .Add("isKnownAsProxy")
+                .Add("isKnownAsMailServer")
+                .Add("mailServerDomain")
+                .Add("isKnownAsPublicRouter")
+                .Add("isBogon")
+                .Add("isUnreachable")
+                .Add("isSpamhausDrop")
+                .Add("isSpamhausEdrop")
+                .Add("isSpamhausAsnDrop")
+                .Add("isBlacklistedUceprotect")
+                .Add("isBlacklistedBlocklistDe")
+                .Add("hostingLikelihood")
+                .Add("isHostingAsn")
+                .Add("isCellular")
+                .Add("iCloudPrivateRelay")
+                .Add("userRisk { risk description }"));
+        return this;
+    }
 
     /// <summary>Include network information (BGP prefix, carriers).</summary>
     public IpDataQueryBuilder Network() { _b.AddNested("network", new QueryBuilder().Add("registryStatus").Add("isBogon").Add("bgpPrefix { cidrString firstIp { ipString } lastIp { ipString } }")); return this; }
@@ -130,8 +158,16 @@ public sealed class CountryQueryBuilder
     /// <summary>Include World Bank classification.</summary>
     public CountryQueryBuilder WorldBank() { _b.AddNested("wbRegion", new QueryBuilder().Add("value")).AddNested("wbIncomeLevel", new QueryBuilder().Add("value")); return this; }
 
-    /// <summary>Include currency information.</summary>
-    public CountryQueryBuilder Currency() { _b.AddNested("currency", new QueryBuilder().Add("code")); return this; }
+    /// <summary>
+    /// Include currency information. GraphQL fields are <c>code</c>, <c>isoName</c>, <c>numericCode</c>, and <c>minorUnits</c>.
+    /// </summary>
+    public CountryQueryBuilder Currency()
+    {
+        _b.AddNested(
+            "currency",
+            new QueryBuilder().Add("code").Add("isoName").Add("numericCode").Add("minorUnits"));
+        return this;
+    }
 
     /// <summary>Include flag emoji.</summary>
     public CountryQueryBuilder FlagEmoji() { _b.Add("countryFlagEmoji"); return this; }

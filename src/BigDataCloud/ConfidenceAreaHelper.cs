@@ -29,7 +29,7 @@ public static class ConfidenceAreaHelper
     /// </returns>
     /// <example>
     /// <code>
-    /// var geoFull = await client.IpGeolocation.GetFullAsync("1.1.1.1");
+    /// var geoFull = await client.IpGeolocation.GetFullAsync(ExampleValues.Ip);
     /// var polygons = ConfidenceAreaHelper.SplitIntoPolygons(geoFull.ConfidenceArea);
     ///
     /// foreach (var ring in polygons)
@@ -93,6 +93,6 @@ public static class ConfidenceAreaHelper
         SplitIntoPolygons(points).Count > 1;
 
     // Floating-point comparison with a small tolerance to handle float/double precision issues
-    private static bool ApproximatelyEqual(double a, double b) =>
-        Math.Abs(a - b) < 1e-5;
+    private static bool ApproximatelyEqual(double? a, double? b) =>
+        a.HasValue && b.HasValue && Math.Abs(a.Value - b.Value) < 1e-5;
 }
