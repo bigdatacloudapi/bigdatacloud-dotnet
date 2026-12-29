@@ -218,6 +218,6 @@ python3 scripts/sdk_coverage_check.py --manifest endpoints.json --src src --src 
 dotnet pack src/BigDataCloud/BigDataCloud.csproj -c Release
 ```
 
-Live tests call the real API and are skipped unless `BIGDATACLOUD_API_KEY` is set. CI runs them only on a schedule, a manual dispatch, or a push to `main`. It never runs them on a pull request.
+Live tests call the real API and are skipped unless `BIGDATACLOUD_API_KEY` is set. CI runs them only on a schedule, a manual dispatch, or a push to `main`, and those runs fail if `BIGDATACLOUD_API_KEY` is not configured. It never runs them on a pull request.
 
 Publishing is a separate workflow. It runs when a `v*` tag is pushed, and the publish job is gated on the GitHub `release` environment and the `NUGET_API_KEY` secret. Do not run that publish from a pull request.

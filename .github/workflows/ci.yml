@@ -46,6 +46,14 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
+      - name: Require API key
+        env:
+          BIGDATACLOUD_API_KEY: ${{ secrets.BIGDATACLOUD_API_KEY }}
+        run: |
+          if [ -z "${BIGDATACLOUD_API_KEY//[[:space:]]/}" ]; then
+            echo "::error::BIGDATACLOUD_API_KEY is missing or empty. Live API tests require this secret on schedule, workflow_dispatch, and pushes to main. Configure BIGDATACLOUD_API_KEY as a repository or organization secret."
+            exit 1
+          fi
       - name: Live tests
         env:
           BIGDATACLOUD_API_KEY: ${{ secrets.BIGDATACLOUD_API_KEY }}
